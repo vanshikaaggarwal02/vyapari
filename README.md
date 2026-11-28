@@ -63,18 +63,19 @@ Do not put secret values in `VITE_*` frontend variables or commit `.env`.
 - `POST /api/followups` and `POST /api/followups/{id}/done` — add and complete in-app reminders.
 - `POST /api/demo/reset` — reset demo seed data.
 
-The public deployment recipe enables one configured owner sign-in and requires PostgreSQL. Public customers can submit service enquiries without an account and receive a receipt. Customer registration, customer sign-in, and self-service booking history are not implemented yet. This is a single-business pilot; it is not multi-user authentication or tenant isolation. By default, intent parsing uses local demo rules and audio is never sent by Boli. Claude intent processing runs only if `ANTHROPIC_API_KEY` is configured.
+The public deployment recipe enables business-user sign-up and sign-in and requires PostgreSQL. Business-user creation requires the private `OWNER_ACCESS_CODE` as a setup/invitation code; users choose their email and password, stored with a salted PBKDF2 hash, and receive a revocable 14-day session. This is a single-business shared workspace: every registered business user currently has the same permissions, with no separate owner/worker roles. Public customers can submit service enquiries without an account and receive a receipt. Customer registration, customer sign-in, and self-service booking history are not implemented. By default, intent parsing uses local demo rules and audio is never sent by Boli. Claude intent processing runs only if `ANTHROPIC_API_KEY` is configured.
 
 ## Public hosting (Render + Supabase)
 
 `Dockerfile.public` builds the Vite frontend into the FastAPI container. `render.yaml` configures a free Render web service. The service requires these Render environment variables:
 
 - `PUBLIC_MODE=true` (set by the blueprint)
-- `OWNER_ACCESS_CODE`: choose a private random value of at least 16 characters.
-- `OWNER_EMAIL`: login email for the single business admin (defaults to `owner@vyapari.app`).
+- `OWNER_ACCESS_CODE`: choose a private random value of at least 16 characters. It is used as the initial business-user setup/invitation code, not as the sign-in password.
 - `DATABASE_URL`: Supabase's Session Pooler PostgreSQL URL (copy it from the Supabase Connect panel).
 
-To deploy, push this project to GitHub, create a Supabase project and copy its PostgreSQL connection string, then create a Render Blueprint from that repository. Enter the admin password and database URL into Render's secret fields. Keep secrets in the provider dashboard; never commit them or paste them into chat. The service health endpoint is `/api/health`.
+To deploy, push this project to GitHub, create a Supabase project and copy its PostgreSQL connection string, then create a Render Blueprint from that repository. Enter the setup code and database URL into Render's secret fields. Business users create individual sign-ins using that setup code. Keep secrets in the provider dashboard; never commit them or paste them into chat. The service health endpoint is `/api/health`.
+
+New service requests now capture the customer's service address or nearby landmark. Business users can copy it or open it in Google Maps from the job card. Automatic distance calculation, worker location tracking, and distance-based job claiming are not implemented; those need worker profiles with location data and a geocoding/routing provider.
 
 Render's free service sleeps after inactivity and has monthly usage limits; Supabase's free database has storage/egress limits and can pause when inactive. This can be $0 for a small pilot within current quotas, but is not guaranteed free at higher usage and is not suitable for an always-on reliability requirement.
 

@@ -25,7 +25,7 @@ def test_snapshot_has_seeded_business_data():
 
 
 def test_enquiry_creates_customer_and_booking_request():
-    response = client.post("/api/enquiries", json={"name": "Test Guest", "phone": "+91 90000 11122", "service": "Screen repair", "description": "Cracked phone screen"})
+    response = client.post("/api/enquiries", json={"name": "Test Guest", "phone": "+91 90000 11122", "service": "Screen repair", "description": "Cracked phone screen", "location": "12th Main, near Metro station"})
     assert response.status_code == 200
     assert "snapshot" not in response.json()
     snap = client.get("/api/snapshot").json()
@@ -108,13 +108,19 @@ def test_payment_cannot_exceed_selected_jobs_balance():
 
 
 def test_owner_data_requires_access_code_when_configured(monkeypatch):
+    import uuid
     monkeypatch.setenv("OWNER_ACCESS_CODE", "a-long-test-access-code")
     assert client.get("/api/snapshot").status_code == 401
-    assert client.get("/api/snapshot", auth=("owner@vyapari.app", "a-long-test-access-code")).status_code == 200
+    email = f"admin-{uuid.uuid4()}@example.com"
+    registered = client.post("/api/auth/register", json={"email": email, "password": "a-strong-test-password", "setup_code": "a-long-test-access-code"})
+    assert registered.status_code == 200
+    login = client.post("/api/auth/login", json={"email": email, "password": "a-strong-test-password"})
+    assert login.status_code == 200
+    assert client.get("/api/snapshot", headers={"Authorization": f"Bearer {login.json()['access_token']}"}).status_code == 200
 
 
 def test_customer_enquiries_remain_public_when_owner_access_is_enabled(monkeypatch):
     monkeypatch.setenv("OWNER_ACCESS_CODE", "a-long-test-access-code")
-    response = client.post("/api/enquiries", json={"name": "Public Guest", "phone": "+91 90000 11122", "service": "Screen repair", "description": "Cracked phone screen"})
+    response = client.post("/api/enquiries", json={"name": "Public Guest", "phone": "+91 90000 11122", "service": "Screen repair", "description": "Cracked phone screen", "location": "12th Main, near Metro station"})
     assert response.status_code == 200
     assert "snapshot" not in response.json()

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import os
 import re
 import secrets
@@ -12,18 +13,16 @@ from typing import Any, Optional
 
 import httpx
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-from sqlalchemy import Date, DateTime, ForeignKey, Numeric, String, Text, create_engine, select
+from sqlalchemy import Date, DateTime, ForeignKey, Numeric, String, Text, create_engine, inspect, select, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
 load_dotenv()
 PUBLIC_MODE = os.getenv("PUBLIC_MODE", "false").lower() == "true"
 OWNER_ACCESS_CODE = os.getenv("OWNER_ACCESS_CODE", "")
-OWNER_EMAIL = os.getenv("OWNER_EMAIL", "owner@vyapari.app")
 
 if PUBLIC_MODE and len(OWNER_ACCESS_CODE) < 16:
     raise RuntimeError("PUBLIC_MODE requires an OWNER_ACCESS_CODE of at least 16 characters.")
@@ -66,6 +65,7 @@ class Job(Base):
     customer_id: Mapped[str] = mapped_column(ForeignKey("customers.id"))
     service: Mapped[str] = mapped_column(String(120), nullable=False)
     description: Mapped[str] = mapped_column(Text, default="")
+    location: Mapped[str] = mapped_column(String(300), default="")
     status: Mapped[str] = mapped_column(String(40), default="In progress")
     appointment: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     amount: Mapped[Optional[Decimal]] = mapped_column(Numeric(10, 2), nullable=True)
@@ -83,7 +83,26 @@ class Followup(Base):
     done: Mapped[bool] = mapped_column(default=False)
 
 
+class AdminAccount(Base):
+    __tablename__ = "admin_accounts"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    email: Mapped[str] = mapped_column(String(254), unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(256))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class AdminSession(Base):
+    __tablename__ = "admin_sessions"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    account_id: Mapped[str] = mapped_column(ForeignKey("admin_accounts.id"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+
 Base.metadata.create_all(engine)
+if "location" not in {column["name"] for column in inspect(engine).get_columns("jobs")}:
+    with engine.begin() as connection:
+        connection.execute(text("ALTER TABLE jobs ADD COLUMN location VARCHAR(300) NOT NULL DEFAULT ''"))
 
 
 def seed() -> None:
@@ -110,17 +129,45 @@ seed()
 app = FastAPI(title="Boli business assistant", version="0.1.0")
 allowed_origins = os.getenv("APP_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
 app.add_middleware(CORSMiddleware, allow_origins=[origin.strip() for origin in allowed_origins if origin.strip()], allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type"])
-basic_auth = HTTPBasic(auto_error=False)
+def hash_password(password: str, salt: Optional[bytes] = None) -> str:
+    salt = salt or secrets.token_bytes(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 310_000)
+    return f"{salt.hex()}:{digest.hex()}"
 
 
-def require_owner(credentials: Optional[HTTPBasicCredentials] = Depends(basic_auth)) -> bool:
-    code = os.getenv("OWNER_ACCESS_CODE", "")
-    if not code and os.getenv("PUBLIC_MODE", "false").lower() != "true":
+def verify_password(password: str, stored: str) -> bool:
+    try:
+        salt_hex, digest_hex = stored.split(":", 1)
+        expected = bytes.fromhex(digest_hex)
+        actual = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt_hex), 310_000)
+        return secrets.compare_digest(actual, expected)
+    except (ValueError, TypeError):
+        return False
+
+
+def create_admin_session(db, account: AdminAccount) -> str:
+    token = secrets.token_urlsafe(36)
+    db.add(AdminSession(account_id=account.id, token_hash=hashlib.sha256(token.encode()).hexdigest(),
+                        expires_at=datetime.utcnow() + timedelta(days=14)))
+    return token
+
+
+def get_admin_session(authorization: Optional[str]) -> Optional[AdminAccount]:
+    if not authorization or not authorization.startswith("Bearer "):
+        return None
+    token_hash = hashlib.sha256(authorization.removeprefix("Bearer ").strip().encode()).hexdigest()
+    with Session() as db:
+        row = db.scalar(select(AdminSession).where(AdminSession.token_hash == token_hash))
+        if not row or row.expires_at <= datetime.utcnow():
+            return None
+        return db.get(AdminAccount, row.account_id)
+
+
+def require_owner(authorization: Optional[str] = Header(default=None)) -> bool:
+    if not os.getenv("OWNER_ACCESS_CODE") and os.getenv("PUBLIC_MODE", "false").lower() != "true":
         return True
-    valid_user = credentials is not None and secrets.compare_digest(credentials.username.casefold(), OWNER_EMAIL.casefold())
-    valid_code = credentials is not None and secrets.compare_digest(credentials.password, code)
-    if not (valid_user and valid_code):
-        raise HTTPException(401, "Email or password is incorrect.", headers={"WWW-Authenticate": "Basic"})
+    if get_admin_session(authorization) is None:
+        raise HTTPException(401, "Please sign in to your business account.")
     return True
 
 
@@ -135,7 +182,19 @@ class Enquiry(BaseModel):
     phone: str = Field(min_length=7, max_length=40)
     service: str = Field(min_length=2, max_length=120)
     description: str = Field(min_length=3, max_length=2000)
+    location: str = Field(default="", max_length=300)
     preferred_date: Optional[date] = None
+
+
+class AdminRegister(BaseModel):
+    email: str = Field(min_length=5, max_length=254)
+    password: str = Field(min_length=10, max_length=128)
+    setup_code: str = Field(min_length=16, max_length=256)
+
+
+class AdminLogin(BaseModel):
+    email: str = Field(min_length=5, max_length=254)
+    password: str = Field(min_length=1, max_length=128)
 
 
 class CustomerInput(BaseModel):
@@ -156,7 +215,7 @@ class PaymentInput(BaseModel):
 
 def as_job(job: Job) -> dict[str, Any]:
     due = Decimal(job.amount or 0) - Decimal(job.paid or 0)
-    return {"id": job.id, "customer": job.customer.name, "service": job.service, "description": job.description,
+    return {"id": job.id, "customer": job.customer.name, "service": job.service, "description": job.description, "location": job.location or "",
             "status": job.status, "appointment": job.appointment.isoformat() if job.appointment else None,
             "amount": float(job.amount or 0), "paid": float(job.paid or 0), "pending": float(max(due, Decimal(0))),
             "created_at": job.created_at.isoformat()}
@@ -170,6 +229,43 @@ def health() -> dict[str, Any]:
 @app.get("/api/config")
 def client_config() -> dict[str, bool]:
     return {"owner_access_required": bool(os.getenv("OWNER_ACCESS_CODE")) or os.getenv("PUBLIC_MODE", "false").lower() == "true"}
+
+
+@app.post("/api/auth/register")
+def register_admin(payload: AdminRegister) -> dict[str, str]:
+    setup_code = os.getenv("OWNER_ACCESS_CODE", "")
+    if not setup_code or not secrets.compare_digest(payload.setup_code, setup_code):
+        raise HTTPException(403, "The business setup code is incorrect.")
+    email = payload.email.strip().casefold()
+    with Session.begin() as db:
+        if db.scalar(select(AdminAccount.id).where(AdminAccount.email == email)):
+            raise HTTPException(409, "An account with this email already exists. Sign in instead.")
+        account = AdminAccount(email=email, password_hash=hash_password(payload.password))
+        db.add(account)
+        db.flush()
+    return {"message": "Business account created. You can now sign in."}
+
+
+@app.post("/api/auth/login")
+def login_admin(payload: AdminLogin) -> dict[str, str]:
+    email = payload.email.strip().casefold()
+    with Session.begin() as db:
+        account = db.scalar(select(AdminAccount).where(AdminAccount.email == email))
+        if not account or not verify_password(payload.password, account.password_hash):
+            raise HTTPException(401, "Email or password is incorrect.")
+        token = create_admin_session(db, account)
+        return {"access_token": token, "token_type": "bearer", "email": account.email}
+
+
+@app.post("/api/auth/logout")
+def logout_admin(authorization: Optional[str] = Header(default=None)) -> dict[str, bool]:
+    if authorization and authorization.startswith("Bearer "):
+        token_hash = hashlib.sha256(authorization.removeprefix("Bearer ").strip().encode()).hexdigest()
+        with Session.begin() as db:
+            row = db.scalar(select(AdminSession).where(AdminSession.token_hash == token_hash))
+            if row:
+                db.delete(row)
+    return {"ok": True}
 
 
 @app.post("/api/auth/verify")
@@ -201,7 +297,7 @@ def create_enquiry(enquiry: Enquiry) -> dict[str, Any]:
             customer = Customer(name=enquiry.name, phone=enquiry.phone)
             db.add(customer)
             db.flush()
-        job = Job(customer=customer, service=enquiry.service, description=enquiry.description,
+        job = Job(customer=customer, service=enquiry.service, description=enquiry.description, location=enquiry.location,
                   status="Booking requested", appointment=enquiry.preferred_date)
         db.add(job)
         db.flush()
