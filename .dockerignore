@@ -1,0 +1,11 @@
+.git
+.venv
+backend/.venv
+backend/data
+node_modules
+dist
+outputs
+work
+__pycache__
+*.py[cod]
+.env

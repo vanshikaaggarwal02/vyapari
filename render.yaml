@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: boli-business-assistant
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.public
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: PUBLIC_MODE
+        value: "true"
+      - key: OWNER_ACCESS_CODE
+        sync: false
+      - key: DATABASE_URL
+        sync: false

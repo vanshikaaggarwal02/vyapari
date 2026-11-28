@@ -1,0 +1,90 @@
+# Boli — voice-first business assistant
+
+Boli helps India's independent service professionals manage enquiries, jobs, appointments and payments by speaking naturally. The owner feed and the customer enquiry path are designed for phones first. Text entry remains available for Wispr Flow and native keyboard dictation.
+
+## Current build
+
+The repository began empty; no official Docker starter was included. The current build has a FastAPI API, seeded SQLite demo data, a mobile-first React/Vite/TypeScript interface, and Docker Compose services. The owner feed, customer list/create, job status, in-app follow-ups, customer enquiries, read-aloud, payment recording, and action confirmation are wired to the API. Voice dictation uses Wispr Flow to fill focused text fields; Boli does not record or upload audio. Intent handling uses local demo rules unless an Anthropic key is explicitly configured.
+
+## Run locally with Docker
+
+Requirements: Docker Engine/Desktop with Docker Compose.
+
+```sh
+cp .env.example .env
+docker compose up --build
+```
+
+Open the frontend at <http://127.0.0.1:5173> and API health at <http://127.0.0.1:8000/api/health>. API schema is at <http://127.0.0.1:8000/docs>. Use `127.0.0.1` rather than `localhost` on this machine: `localhost` currently routes to a separate Growbie app over IPv6. Demo data is seeded automatically. Stop with `Ctrl+C`; run `docker compose down` to stop containers. Persistent demo data lives in the `boli-data` volume. To recreate seeded data, run `docker compose down -v` and start again.
+
+## Run without Docker
+
+Terminal 1:
+
+```sh
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app:app --reload --port 8000
+```
+
+Terminal 2, from the repository root:
+
+```sh
+npm install
+npm run dev -- --host 0.0.0.0
+```
+
+Then open <http://127.0.0.1:5173>.
+
+Open <http://127.0.0.1:5173>. The Vite development server proxies `/api` requests to port 8000.
+
+## Environment configuration
+
+Copy `.env.example` to `.env` and configure only the providers you have credentials for:
+
+- `ANTHROPIC_API_KEY`: optional for the current demo. When configured, FastAPI uses Claude for intent extraction.
+- `ANTHROPIC_MODEL`: model name accepted by your Anthropic account (defaults to `claude-haiku-4-5-20251001`, listed as active in Anthropic's [model deprecation reference](https://docs.anthropic.com/en/docs/about-claude/model-deprecations)).
+- `DATABASE_URL`: defaults to local SQLite. For Supabase PostgreSQL, use the project's PostgreSQL connection string (SQLAlchemy `postgresql+psycopg://...`). Keep passwords and service keys private. For production, configure a restricted database user and enable appropriate Supabase RLS/auth before exposing owner records.
+- `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`: reserved for future Supabase Auth/Storage integration; not used by this current SQLAlchemy database connection.
+
+Do not put secret values in `VITE_*` frontend variables or commit `.env`.
+
+## API overview
+
+- `GET /api/health` — service state and intent mode.
+- `GET /api/snapshot` — business profile, customers, jobs, follow-ups and computed summary.
+- `POST /api/assistant` — intent preview; send `confirm: true` and the returned `pending_action` to execute a supported operation.
+- `POST /api/customers` — add an owner-managed customer.
+- `POST /api/enquiries` — customer enquiry to a booking-request job.
+- `POST /api/jobs/{id}/status` — update job status.
+- `POST /api/jobs/{id}/payment` — record a received payment against that job's outstanding balance.
+- `POST /api/followups` and `POST /api/followups/{id}/done` — add and complete in-app reminders.
+- `POST /api/demo/reset` — reset demo seed data.
+
+The public deployment recipe enables an owner access code for owner data and requires PostgreSQL. Public customer enquiries stay open and return only a receipt. This is a single-business pilot gate; it is not multi-user authentication or tenant isolation. Add proper user accounts, rate limiting and database policies before using real customer records. By default, intent parsing uses local demo rules and audio is never sent by Boli. Claude intent processing runs only if `ANTHROPIC_API_KEY` is configured.
+
+## Public hosting (Render + Supabase)
+
+`Dockerfile.public` builds the Vite frontend into the FastAPI container. `render.yaml` configures a free Render web service. The service requires these Render environment variables:
+
+- `PUBLIC_MODE=true` (set by the blueprint)
+- `OWNER_ACCESS_CODE`: choose a private random value of at least 16 characters.
+- `DATABASE_URL`: Supabase PostgreSQL SQLAlchemy URL, using `postgresql+psycopg://...`.
+
+To deploy, push this project to a private GitHub repository, create a Supabase project and copy its PostgreSQL connection string, then create a Render Blueprint from that repository. Enter the access code and database URL into Render's secret fields. Keep secrets in the provider dashboard; never commit them or paste them into chat. The service health endpoint is `/api/health`.
+
+Render's free service sleeps after inactivity and has monthly usage limits; Supabase's free database has storage/egress limits and can pause when inactive. This can be $0 for a small pilot within current quotas, but is not guaranteed free at higher usage and is not suitable for an always-on reliability requirement.
+
+## Voice provider choice
+
+The voice buttons focus the related text field and show a Wispr Flow hint. Wispr Flow inserts its transcript as text; Boli does not access the microphone or call a speech-to-text API. Boli's business intent parser is deterministic demo logic by default. Browser SpeechSynthesis reads content aloud using voices available on the device/browser. Boli does not call an undocumented Wispr API.
+
+## Languages
+
+Use the language picker in the top bar to switch the interface among English, Hindi (हिन्दी), Bengali (বাংলা), and Kannada (ಕನ್ನಡ). The choice is saved in the current browser. Navigation, section headings, core actions, enquiry forms, and confirmations are translated. Customer names, service/job descriptions, and other business records stay as entered by the business owner.
+
+## Status
+
+See [BUILD_STATUS.md](BUILD_STATUS.md) for completed work, pending phases, known limitations, integration status and deployment checklist.
