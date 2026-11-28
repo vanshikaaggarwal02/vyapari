@@ -1,10 +1,8 @@
 from __future__ import annotations
 
 import json
-import hashlib
 import os
 import re
-import secrets
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
@@ -22,10 +20,10 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship,
 
 load_dotenv()
 PUBLIC_MODE = os.getenv("PUBLIC_MODE", "false").lower() == "true"
-OWNER_ACCESS_CODE = os.getenv("OWNER_ACCESS_CODE", "")
-
-if PUBLIC_MODE and len(OWNER_ACCESS_CODE) < 16:
-    raise RuntimeError("PUBLIC_MODE requires an OWNER_ACCESS_CODE of at least 16 characters.")
+SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
+SUPABASE_ANON_KEY = os.getenv("SUPABASE_ANON_KEY", "")
+if PUBLIC_MODE and (not SUPABASE_URL or not SUPABASE_ANON_KEY):
+    raise RuntimeError("PUBLIC_MODE requires SUPABASE_URL and SUPABASE_ANON_KEY for business-user sign-in.")
 
 
 def india_today() -> date:
@@ -52,6 +50,7 @@ class Base(DeclarativeBase):
 class Customer(Base):
     __tablename__ = "customers"
     id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    business_id: Mapped[str] = mapped_column(String(128), nullable=False, default="demo-business", index=True)
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     phone: Mapped[str] = mapped_column(String(40), default="")
     area: Mapped[str] = mapped_column(String(120), default="")
@@ -62,6 +61,7 @@ class Customer(Base):
 class Job(Base):
     __tablename__ = "jobs"
     id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    business_id: Mapped[str] = mapped_column(String(128), nullable=False, default="demo-business", index=True)
     customer_id: Mapped[str] = mapped_column(ForeignKey("customers.id"))
     service: Mapped[str] = mapped_column(String(120), nullable=False)
     description: Mapped[str] = mapped_column(Text, default="")
@@ -77,26 +77,11 @@ class Job(Base):
 class Followup(Base):
     __tablename__ = "followups"
     id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    business_id: Mapped[str] = mapped_column(String(128), nullable=False, default="demo-business", index=True)
     customer: Mapped[str] = mapped_column(String(120))
     message: Mapped[str] = mapped_column(Text)
     due: Mapped[date] = mapped_column(Date)
     done: Mapped[bool] = mapped_column(default=False)
-
-
-class AdminAccount(Base):
-    __tablename__ = "admin_accounts"
-    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    email: Mapped[str] = mapped_column(String(254), unique=True, index=True)
-    password_hash: Mapped[str] = mapped_column(String(256))
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
-
-
-class AdminSession(Base):
-    __tablename__ = "admin_sessions"
-    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    account_id: Mapped[str] = mapped_column(ForeignKey("admin_accounts.id"), index=True)
-    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
-    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
 
 
 Base.metadata.create_all(engine)
@@ -104,24 +89,31 @@ if "location" not in {column["name"] for column in inspect(engine).get_columns("
     with engine.begin() as connection:
         connection.execute(text("ALTER TABLE jobs ADD COLUMN location VARCHAR(300) NOT NULL DEFAULT ''"))
 
+# Existing rows belong to the original demo workspace. New authenticated owners
+# receive rows keyed to their verified Supabase user ID.
+for table_name in ("customers", "jobs", "followups"):
+    if "business_id" not in {column["name"] for column in inspect(engine).get_columns(table_name)}:
+        with engine.begin() as connection:
+            connection.execute(text(f"ALTER TABLE {table_name} ADD COLUMN business_id VARCHAR(128) NOT NULL DEFAULT 'demo-business'"))
+
 
 def seed() -> None:
     with Session.begin() as db:
-        if db.scalar(select(Customer.id).limit(1)):
+        if db.scalar(select(Customer.id).where(Customer.business_id == "demo-business").limit(1)):
             return
-        amit = Customer(name="Amit Sharma", phone="+91 98765 43210", area="Indiranagar")
-        rahul = Customer(name="Rahul Verma", phone="+91 98765 12345", area="Koramangala")
-        priya = Customer(name="Priya Nair", phone="+91 98765 98765", area="HSR Layout")
+        amit = Customer(business_id="demo-business", name="Amit Sharma", phone="+91 98765 43210", area="Indiranagar")
+        rahul = Customer(business_id="demo-business", name="Rahul Verma", phone="+91 98765 12345", area="Koramangala")
+        priya = Customer(business_id="demo-business", name="Priya Nair", phone="+91 98765 98765", area="HSR Layout")
         db.add_all([amit, rahul, priya])
         db.flush()
         db.add_all([
-            Job(customer=amit, service="Phone screen repair", description="Samsung display replacement", status="In progress", appointment=india_today(), amount=Decimal("3500"), paid=Decimal("2000")),
-            Job(customer=rahul, service="Battery replacement", description="iPhone battery service", status="Completed", appointment=india_today() + timedelta(days=1), amount=Decimal("1500"), paid=Decimal("0")),
-            Job(customer=priya, service="Laptop check-up", description="Laptop running slowly", status="Booking requested", appointment=india_today() + timedelta(days=2), amount=Decimal("800"), paid=Decimal("0")),
+            Job(business_id="demo-business", customer=amit, service="Phone screen repair", description="Samsung display replacement", status="In progress", appointment=india_today(), amount=Decimal("3500"), paid=Decimal("2000")),
+            Job(business_id="demo-business", customer=rahul, service="Battery replacement", description="iPhone battery service", status="Completed", appointment=india_today() + timedelta(days=1), amount=Decimal("1500"), paid=Decimal("0")),
+            Job(business_id="demo-business", customer=priya, service="Laptop check-up", description="Laptop running slowly", status="Booking requested", appointment=india_today() + timedelta(days=2), amount=Decimal("800"), paid=Decimal("0")),
         ])
         db.add_all([
-            Followup(customer="Rahul Verma", message="Collect ₹1,500 for battery replacement", due=india_today() + timedelta(days=1)),
-            Followup(customer="Priya Nair", message="Confirm laptop drop-off time", due=india_today()),
+            Followup(business_id="demo-business", customer="Rahul Verma", message="Collect ₹1,500 for battery replacement", due=india_today() + timedelta(days=1)),
+            Followup(business_id="demo-business", customer="Priya Nair", message="Confirm laptop drop-off time", due=india_today()),
         ])
 
 
@@ -129,46 +121,24 @@ seed()
 app = FastAPI(title="Boli business assistant", version="0.1.0")
 allowed_origins = os.getenv("APP_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
 app.add_middleware(CORSMiddleware, allow_origins=[origin.strip() for origin in allowed_origins if origin.strip()], allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type"])
-def hash_password(password: str, salt: Optional[bytes] = None) -> str:
-    salt = salt or secrets.token_bytes(16)
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 310_000)
-    return f"{salt.hex()}:{digest.hex()}"
-
-
-def verify_password(password: str, stored: str) -> bool:
-    try:
-        salt_hex, digest_hex = stored.split(":", 1)
-        expected = bytes.fromhex(digest_hex)
-        actual = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt_hex), 310_000)
-        return secrets.compare_digest(actual, expected)
-    except (ValueError, TypeError):
-        return False
-
-
-def create_admin_session(db, account: AdminAccount) -> str:
-    token = secrets.token_urlsafe(36)
-    db.add(AdminSession(account_id=account.id, token_hash=hashlib.sha256(token.encode()).hexdigest(),
-                        expires_at=datetime.utcnow() + timedelta(days=14)))
-    return token
-
-
-def get_admin_session(authorization: Optional[str]) -> Optional[AdminAccount]:
+def require_owner(authorization: Optional[str] = Header(default=None)) -> dict[str, str]:
+    if not PUBLIC_MODE and not SUPABASE_URL:
+        return {"id": "demo-business", "business_name": "Fix & Go Mobile Care", "owner_name": "Arjun"}
     if not authorization or not authorization.startswith("Bearer "):
-        return None
-    token_hash = hashlib.sha256(authorization.removeprefix("Bearer ").strip().encode()).hexdigest()
-    with Session() as db:
-        row = db.scalar(select(AdminSession).where(AdminSession.token_hash == token_hash))
-        if not row or row.expires_at <= datetime.utcnow():
-            return None
-        return db.get(AdminAccount, row.account_id)
-
-
-def require_owner(authorization: Optional[str] = Header(default=None)) -> bool:
-    if not os.getenv("OWNER_ACCESS_CODE") and os.getenv("PUBLIC_MODE", "false").lower() != "true":
-        return True
-    if get_admin_session(authorization) is None:
         raise HTTPException(401, "Please sign in to your business account.")
-    return True
+    try:
+        response = httpx.get(f"{SUPABASE_URL}/auth/v1/user", headers={"apikey": SUPABASE_ANON_KEY, "Authorization": authorization}, timeout=8)
+    except httpx.HTTPError:
+        raise HTTPException(503, "Could not verify your sign-in right now. Please try again.")
+    if response.status_code != 200:
+        raise HTTPException(401, "Your sign-in expired. Please sign in again.")
+    user = response.json()
+    metadata = user.get("user_metadata") or {}
+    user_id = user.get("id")
+    if not user_id:
+        raise HTTPException(401, "Could not identify your signed-in account.")
+    return {"id": str(user_id), "business_name": str(metadata.get("business_name") or "My business"),
+            "owner_name": str(metadata.get("owner_name") or user.get("email", "Business owner").split("@")[0])}
 
 
 class TextCommand(BaseModel):
@@ -184,17 +154,6 @@ class Enquiry(BaseModel):
     description: str = Field(min_length=3, max_length=2000)
     location: str = Field(default="", max_length=300)
     preferred_date: Optional[date] = None
-
-
-class AdminRegister(BaseModel):
-    email: str = Field(min_length=5, max_length=254)
-    password: str = Field(min_length=10, max_length=128)
-    setup_code: str = Field(min_length=16, max_length=256)
-
-
-class AdminLogin(BaseModel):
-    email: str = Field(min_length=5, max_length=254)
-    password: str = Field(min_length=1, max_length=128)
 
 
 class CustomerInput(BaseModel):
@@ -227,60 +186,25 @@ def health() -> dict[str, Any]:
 
 
 @app.get("/api/config")
-def client_config() -> dict[str, bool]:
-    return {"owner_access_required": bool(os.getenv("OWNER_ACCESS_CODE")) or os.getenv("PUBLIC_MODE", "false").lower() == "true"}
-
-
-@app.post("/api/auth/register")
-def register_admin(payload: AdminRegister) -> dict[str, str]:
-    setup_code = os.getenv("OWNER_ACCESS_CODE", "")
-    if not setup_code or not secrets.compare_digest(payload.setup_code, setup_code):
-        raise HTTPException(403, "The business setup code is incorrect.")
-    email = payload.email.strip().casefold()
-    with Session.begin() as db:
-        if db.scalar(select(AdminAccount.id).where(AdminAccount.email == email)):
-            raise HTTPException(409, "An account with this email already exists. Sign in instead.")
-        account = AdminAccount(email=email, password_hash=hash_password(payload.password))
-        db.add(account)
-        db.flush()
-    return {"message": "Business account created. You can now sign in."}
-
-
-@app.post("/api/auth/login")
-def login_admin(payload: AdminLogin) -> dict[str, str]:
-    email = payload.email.strip().casefold()
-    with Session.begin() as db:
-        account = db.scalar(select(AdminAccount).where(AdminAccount.email == email))
-        if not account or not verify_password(payload.password, account.password_hash):
-            raise HTTPException(401, "Email or password is incorrect.")
-        token = create_admin_session(db, account)
-        return {"access_token": token, "token_type": "bearer", "email": account.email}
-
-
-@app.post("/api/auth/logout")
-def logout_admin(authorization: Optional[str] = Header(default=None)) -> dict[str, bool]:
-    if authorization and authorization.startswith("Bearer "):
-        token_hash = hashlib.sha256(authorization.removeprefix("Bearer ").strip().encode()).hexdigest()
-        with Session.begin() as db:
-            row = db.scalar(select(AdminSession).where(AdminSession.token_hash == token_hash))
-            if row:
-                db.delete(row)
-    return {"ok": True}
+def client_config() -> dict[str, Any]:
+    return {"owner_access_required": PUBLIC_MODE or bool(SUPABASE_URL), "supabase_url": SUPABASE_URL, "supabase_anon_key": SUPABASE_ANON_KEY}
 
 
 @app.post("/api/auth/verify")
-def verify_owner_access(_: bool = Depends(require_owner)) -> dict[str, bool]:
+def verify_owner_access(_: dict[str, str] = Depends(require_owner)) -> dict[str, bool]:
     return {"ok": True}
 
 
-@app.get("/api/snapshot", dependencies=[Depends(require_owner)])
-def snapshot() -> dict[str, Any]:
+@app.get("/api/snapshot")
+def snapshot(owner: dict[str, str] = Depends(require_owner)) -> dict[str, Any]:
+    business_id = owner["id"]
     with Session() as db:
-        customers = list(db.scalars(select(Customer).order_by(Customer.created_at.desc())))
-        jobs = list(db.scalars(select(Job).order_by(Job.created_at.desc())))
-        followups = list(db.scalars(select(Followup).order_by(Followup.due)))
+        customers = list(db.scalars(select(Customer).where(Customer.business_id == business_id).order_by(Customer.created_at.desc())))
+        jobs = list(db.scalars(select(Job).where(Job.business_id == business_id).order_by(Job.created_at.desc())))
+        followups = list(db.scalars(select(Followup).where(Followup.business_id == business_id).order_by(Followup.due)))
         today_jobs = [j for j in jobs if j.appointment == india_today()]
-        return {"business": {"name": "Fix & Go Mobile Care", "owner": "Arjun", "category": "Mobile & electronics repair", "location": "Indiranagar, Bengaluru", "language": "hi-IN"},
+        demo = business_id == "demo-business"
+        return {"business": {"name": owner["business_name"], "owner": owner["owner_name"], "category": "Mobile & electronics repair" if demo else "Local service business", "location": "Indiranagar, Bengaluru" if demo else "", "language": "hi-IN"},
                 "customers": [{"id": c.id, "name": c.name, "phone": c.phone, "area": c.area} for c in customers],
                 "jobs": [as_job(j) for j in jobs],
                 "followups": [{"id": f.id, "customer": f.customer, "message": f.message, "due": f.due.isoformat(), "done": f.done} for f in followups],
@@ -292,12 +216,12 @@ def snapshot() -> dict[str, Any]:
 @app.post("/api/enquiries")
 def create_enquiry(enquiry: Enquiry) -> dict[str, Any]:
     with Session.begin() as db:
-        customer = db.scalar(select(Customer).where(Customer.phone == enquiry.phone))
+        customer = db.scalar(select(Customer).where(Customer.business_id == "demo-business", Customer.phone == enquiry.phone))
         if not customer:
-            customer = Customer(name=enquiry.name, phone=enquiry.phone)
+            customer = Customer(business_id="demo-business", name=enquiry.name, phone=enquiry.phone)
             db.add(customer)
             db.flush()
-        job = Job(customer=customer, service=enquiry.service, description=enquiry.description, location=enquiry.location,
+        job = Job(business_id="demo-business", customer=customer, service=enquiry.service, description=enquiry.description, location=enquiry.location,
                   status="Booking requested", appointment=enquiry.preferred_date)
         db.add(job)
         db.flush()
@@ -306,54 +230,56 @@ def create_enquiry(enquiry: Enquiry) -> dict[str, Any]:
     return {"message": "Your service request has been sent. The business will follow up with you.", "job_id": job_id}
 
 
-@app.post("/api/customers", dependencies=[Depends(require_owner)])
-def create_customer(customer_input: CustomerInput) -> dict[str, Any]:
+@app.post("/api/customers")
+def create_customer(customer_input: CustomerInput, owner: dict[str, str] = Depends(require_owner)) -> dict[str, Any]:
+    business_id = owner["id"]
     with Session.begin() as db:
-        customer = db.scalar(select(Customer).where(Customer.phone == customer_input.phone)) if customer_input.phone else None
+        customer = db.scalar(select(Customer).where(Customer.business_id == business_id, Customer.phone == customer_input.phone)) if customer_input.phone else None
         if not customer:
-            customer = Customer(name=customer_input.name, phone=customer_input.phone, area=customer_input.area)
+            customer = Customer(business_id=business_id, name=customer_input.name, phone=customer_input.phone, area=customer_input.area)
             db.add(customer)
-    return {"message": f"{customer_input.name} added to your customers.", "snapshot": snapshot()}
+    return {"message": f"{customer_input.name} added to your customers.", "snapshot": snapshot(owner)}
 
 
-@app.post("/api/followups", dependencies=[Depends(require_owner)])
-def create_followup(followup: FollowupInput) -> dict[str, Any]:
+@app.post("/api/followups")
+def create_followup(followup: FollowupInput, owner: dict[str, str] = Depends(require_owner)) -> dict[str, Any]:
+    business_id = owner["id"]
     with Session.begin() as db:
-        if not db.scalar(select(Customer.id).where(Customer.name == followup.customer)):
+        if not db.scalar(select(Customer.id).where(Customer.business_id == business_id, Customer.name == followup.customer)):
             raise HTTPException(404, "Customer not found. Add the customer first.")
-        item = Followup(customer=followup.customer, message=followup.message, due=followup.due)
+        item = Followup(business_id=business_id, customer=followup.customer, message=followup.message, due=followup.due)
         db.add(item)
-    return {"message": f"Reminder added for {followup.customer}.", "snapshot": snapshot()}
+    return {"message": f"Reminder added for {followup.customer}.", "snapshot": snapshot(owner)}
 
 
-@app.post("/api/followups/{followup_id}/done", dependencies=[Depends(require_owner)])
-def complete_followup(followup_id: str) -> dict[str, Any]:
+@app.post("/api/followups/{followup_id}/done")
+def complete_followup(followup_id: str, owner: dict[str, str] = Depends(require_owner)) -> dict[str, Any]:
     with Session.begin() as db:
-        item = db.get(Followup, followup_id)
+        item = db.scalar(select(Followup).where(Followup.id == followup_id, Followup.business_id == owner["id"]))
         if not item:
             raise HTTPException(404, "Reminder not found.")
         item.done = True
-    return {"message": "Follow-up marked done.", "snapshot": snapshot()}
+    return {"message": "Follow-up marked done.", "snapshot": snapshot(owner)}
 
 
-@app.post("/api/jobs/{job_id}/status", dependencies=[Depends(require_owner)])
-def update_job_status(job_id: str, payload: dict[str, str]) -> dict[str, Any]:
+@app.post("/api/jobs/{job_id}/status")
+def update_job_status(job_id: str, payload: dict[str, str], owner: dict[str, str] = Depends(require_owner)) -> dict[str, Any]:
     allowed = {"New enquiry", "Booking requested", "Confirmed", "In progress", "Completed", "Cancelled"}
     status = payload.get("status")
     if status not in allowed:
         raise HTTPException(422, "Choose a valid job status.")
     with Session.begin() as db:
-        job = db.get(Job, job_id)
+        job = db.scalar(select(Job).where(Job.id == job_id, Job.business_id == owner["id"]))
         if not job:
             raise HTTPException(404, "Job not found.")
         job.status = status
-    return {"message": f"Job marked {status.lower()}.", "snapshot": snapshot()}
+    return {"message": f"Job marked {status.lower()}.", "snapshot": snapshot(owner)}
 
 
-@app.post("/api/jobs/{job_id}/payment", dependencies=[Depends(require_owner)])
-def record_job_payment(job_id: str, payload: PaymentInput) -> dict[str, Any]:
+@app.post("/api/jobs/{job_id}/payment")
+def record_job_payment(job_id: str, payload: PaymentInput, owner: dict[str, str] = Depends(require_owner)) -> dict[str, Any]:
     with Session.begin() as db:
-        job = db.get(Job, job_id)
+        job = db.scalar(select(Job).where(Job.id == job_id, Job.business_id == owner["id"]))
         if not job:
             raise HTTPException(404, "Job not found.")
         outstanding = Decimal(job.amount or 0) - Decimal(job.paid or 0)
@@ -362,13 +288,14 @@ def record_job_payment(job_id: str, payload: PaymentInput) -> dict[str, Any]:
         job.paid = Decimal(job.paid or 0) + payload.amount
         customer_name = job.customer.name
         amount = payload.amount
-    return {"message": f"₹{amount:,.0f} payment recorded for {customer_name}.", "snapshot": snapshot()}
+    return {"message": f"₹{amount:,.0f} payment recorded for {customer_name}.", "snapshot": snapshot(owner)}
 
 
-def parse_demo(text: str) -> dict[str, Any]:
+def parse_demo(text: str, owner: dict[str, str]) -> dict[str, Any]:
     low = text.lower()
+    business_id = owner["id"]
     with Session() as db:
-        customers = list(db.scalars(select(Customer)))
+        customers = list(db.scalars(select(Customer).where(Customer.business_id == business_id)))
     customer = next((c for c in customers if c.name.lower() in low or c.name.split()[0].lower() in low), None)
     amt = re.search(r"(?:₹|rs\.?\s*|(?:rupees?|rupaye|rupay)\s*)([\d,]+)|([\d,]+)\s*(?:rupees?|rupaye|rupay|rs\.?|रुप(?:ये|ए|या)?)", low)
     amount = int((amt.group(1) or amt.group(2)).replace(",", "")) if amt else None
@@ -376,7 +303,7 @@ def parse_demo(text: str) -> dict[str, Any]:
         job = None
         if customer:
             with Session() as db:
-                jobs = list(db.scalars(select(Job).where(Job.customer_id == customer.id)))
+                jobs = list(db.scalars(select(Job).where(Job.business_id == business_id, Job.customer_id == customer.id)))
             job = next((j for j in jobs if j.status != "Completed"), jobs[0] if jobs else None)
         return {"intent": "complete_job", "customer_name": customer.name if customer else None, "job_id": job.id if job else None,
                 "service": job.service if job else None, "amount": amount, "summary": "Mark the job complete" + (f" and record ₹{amount} received" if amount else ""), "requires_confirmation": True}
@@ -411,14 +338,15 @@ def parse_demo(text: str) -> dict[str, Any]:
     return {"intent": "clarify", "summary": "I did not find enough detail to safely create a business action. Please add a customer name, service, date or amount.", "requires_confirmation": False}
 
 
-async def understand(text: str) -> dict[str, Any]:
+async def understand(text: str, owner: dict[str, str]) -> dict[str, Any]:
     key = os.getenv("ANTHROPIC_API_KEY")
     if not key:
-        return {**parse_demo(text), "source": "demo rules (Claude key not configured)"}
+        return {**parse_demo(text, owner), "source": "demo rules (Claude key not configured)"}
+    business_id = owner["id"]
     with Session() as db:
         known = []
-        for customer in db.scalars(select(Customer)):
-            open_jobs = list(db.scalars(select(Job).where(Job.customer_id == customer.id, Job.status != "Completed", Job.status != "Cancelled")))
+        for customer in db.scalars(select(Customer).where(Customer.business_id == business_id)):
+            open_jobs = list(db.scalars(select(Job).where(Job.business_id == business_id, Job.customer_id == customer.id, Job.status != "Completed", Job.status != "Cancelled")))
             known.append({"name": customer.name, "open_jobs": [job.service for job in open_jobs]})
     prompt = f"Extract one action from this business command. Today's date is {india_today().isoformat()} in Asia/Kolkata. Known customers and open jobs: {json.dumps(known, ensure_ascii=False)}. Use the exact customer name from this list when there is a match. Return ONLY JSON with keys intent, customer_name, service, amount, message, date (YYYY-MM-DD only when explicit), time, summary, requires_confirmation. Supported intents: complete_job, record_payment, create_booking, create_followup, business_summary, pending_payments, followup_list, find_customer, clarify. Never infer missing amounts, names, or dates. Never say an SMS or WhatsApp was sent; reminders are in-app only. User text: " + json.dumps(text, ensure_ascii=False)
     async with httpx.AsyncClient(timeout=30) as client:
@@ -436,43 +364,44 @@ async def understand(text: str) -> dict[str, Any]:
         raise HTTPException(502, "The intent service returned an unreadable response. Please rephrase your request.")
 
 
-@app.post("/api/assistant", dependencies=[Depends(require_owner)])
-async def assistant(command: TextCommand) -> dict[str, Any]:
+@app.post("/api/assistant")
+async def assistant(command: TextCommand, owner: dict[str, str] = Depends(require_owner)) -> dict[str, Any]:
     if command.confirm and command.pending_action:
-        return execute(command.pending_action)
-    action = await understand(command.text)
+        return execute(command.pending_action, owner)
+    action = await understand(command.text, owner)
     if action["intent"] == "business_summary":
-        current = snapshot()
+        current = snapshot(owner)
         s = current["summary"]
         message = f"You have {s['active']} active jobs and {s['today']} visits today. {s['completed']} jobs are complete, and {s['pending']:,.0f} rupees are pending."
         return {"action": action, "message": message, "snapshot": current}
     if action["intent"] == "pending_payments":
-        current = snapshot()
+        current = snapshot(owner)
         owing = [job for job in current["jobs"] if job["pending"] > 0]
         detail = "; ".join(f"{j['customer']}: ₹{j['pending']:,.0f}" for j in owing)
         message = f"Pending payments: {detail}. Total ₹{current['summary']['pending']:,.0f} across {len(owing)} jobs." if owing else "All customer payments are up to date."
         return {"action": action, "message": message, "snapshot": current}
     if action["intent"] == "followup_list":
-        current = snapshot()
+        current = snapshot(owner)
         reminders = [item for item in current["followups"] if not item["done"]]
         message = "; ".join(f"{item['customer']}: {item['message']}" for item in reminders) or "You are all caught up on follow-ups."
         return {"action": action, "message": message, "snapshot": current}
     if action["intent"] == "find_customer" and action.get("customer_name"):
         with Session() as db:
-            cust = db.scalar(select(Customer).where(Customer.name == action["customer_name"]))
-            jobs = list(db.scalars(select(Job).where(Job.customer_id == cust.id))) if cust else []
-        return {"action": action, "message": f"Found {action['customer_name']}. {len(jobs)} service records.", "snapshot": snapshot()}
+            cust = db.scalar(select(Customer).where(Customer.business_id == owner["id"], Customer.name == action["customer_name"]))
+            jobs = list(db.scalars(select(Job).where(Job.business_id == owner["id"], Job.customer_id == cust.id))) if cust else []
+        return {"action": action, "message": f"Found {action['customer_name']}. {len(jobs)} service records.", "snapshot": snapshot(owner)}
     return {"action": action, "message": action.get("summary", "Please confirm this action."), "needs_confirmation": action.get("requires_confirmation", False)}
 
 
-def execute(action: dict[str, Any]) -> dict[str, Any]:
+def execute(action: dict[str, Any], owner: dict[str, str]) -> dict[str, Any]:
     intent = action.get("intent")
+    business_id = owner["id"]
     with Session.begin() as db:
         if intent == "complete_job":
-            job = db.get(Job, action.get("job_id")) if action.get("job_id") else None
+            job = db.scalar(select(Job).where(Job.id == action.get("job_id"), Job.business_id == business_id)) if action.get("job_id") else None
             if not job and action.get("customer_name"):
-                customer = db.scalar(select(Customer).where(Customer.name == action["customer_name"]))
-                job = db.scalar(select(Job).where(Job.customer_id == customer.id, Job.status != "Completed")) if customer else None
+                customer = db.scalar(select(Customer).where(Customer.business_id == business_id, Customer.name == action["customer_name"]))
+                job = db.scalar(select(Job).where(Job.business_id == business_id, Job.customer_id == customer.id, Job.status != "Completed")) if customer else None
             if not job:
                 raise HTTPException(404, "I couldn't find an open job for this customer. Add or select a job first.")
             job.status = "Completed"
@@ -486,8 +415,8 @@ def execute(action: dict[str, Any]) -> dict[str, Any]:
             message = f"{job.customer.name}'s {job.service} marked complete" + (f". ₹{action['amount']} payment recorded." if action.get("amount") is not None else ".")
         elif intent == "record_payment":
             if action.get("amount") is None: raise HTTPException(422, "Please tell me the payment amount before I record it.")
-            customer = db.scalar(select(Customer).where(Customer.name == action.get("customer_name")))
-            job = db.scalar(select(Job).where(Job.customer_id == customer.id).order_by(Job.created_at.desc())) if customer else None
+            customer = db.scalar(select(Customer).where(Customer.business_id == business_id, Customer.name == action.get("customer_name")))
+            job = db.scalar(select(Job).where(Job.business_id == business_id, Job.customer_id == customer.id).order_by(Job.created_at.desc())) if customer else None
             if not job: raise HTTPException(404, "I couldn't find a job for that customer.")
             amount = Decimal(str(action["amount"]))
             outstanding = Decimal(job.amount or 0) - Decimal(job.paid or 0)
@@ -497,32 +426,34 @@ def execute(action: dict[str, Any]) -> dict[str, Any]:
         elif intent == "create_booking":
             name = action.get("customer_name")
             if not name: raise HTTPException(422, "Please tell me the customer's name before creating a booking.")
-            customer = db.scalar(select(Customer).where(Customer.name == name))
+            customer = db.scalar(select(Customer).where(Customer.business_id == business_id, Customer.name == name))
             if not customer:
-                customer = Customer(name=name)
+                customer = Customer(business_id=business_id, name=name)
                 db.add(customer); db.flush()
             try:
                 appointment_date = date.fromisoformat(action["date"]) if action.get("date") else None
             except ValueError:
                 raise HTTPException(422, "Please confirm the appointment date in a valid format.")
-            job = Job(customer=customer, service=action.get("service") or "Service appointment", description="Created by voice assistant", status="Booking requested", appointment=appointment_date)
+            job = Job(business_id=business_id, customer=customer, service=action.get("service") or "Service appointment", description="Created by voice assistant", status="Booking requested", appointment=appointment_date)
             db.add(job)
             message = f"Booking request created for {customer.name}."
         elif intent == "create_followup":
-            customer = db.scalar(select(Customer).where(Customer.name == action.get("customer_name")))
+            customer = db.scalar(select(Customer).where(Customer.business_id == business_id, Customer.name == action.get("customer_name")))
             if not customer: raise HTTPException(404, "I couldn't find that customer.")
             if not action.get("date") or not action.get("message"): raise HTTPException(422, "Please confirm what the reminder is for and when it is due.")
             try: due_date = date.fromisoformat(action["date"])
             except ValueError: raise HTTPException(422, "Please check the reminder date.")
-            db.add(Followup(customer=customer.name, message=action["message"], due=due_date))
+            db.add(Followup(business_id=business_id, customer=customer.name, message=action["message"], due=due_date))
             message = f"Follow-up reminder added for {customer.name}. This is an in-app reminder; no message was sent."
         else:
             raise HTTPException(422, "This action is not available yet. Please try a job, payment, booking, or summary request.")
-    return {"message": message, "executed": True, "snapshot": snapshot()}
+    return {"message": message, "executed": True, "snapshot": snapshot(owner)}
 
 
-@app.post("/api/demo/reset", dependencies=[Depends(require_owner)])
-def reset_demo() -> dict[str, str]:
+@app.post("/api/demo/reset")
+def reset_demo(owner: dict[str, str] = Depends(require_owner)) -> dict[str, str]:
+    if owner["id"] != "demo-business":
+        raise HTTPException(403, "Reset is only available for the local demo workspace.")
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     seed()

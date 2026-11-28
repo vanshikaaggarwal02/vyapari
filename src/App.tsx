@@ -90,6 +90,20 @@ const copy = {
 } as const
 
 const API = import.meta.env.VITE_API_URL || ''
+type SupabaseAuthConfig = { url: string; anonKey: string }
+type AuthSession = { access_token: string; refresh_token: string; expires_in: number; expires_at: number }
+let supabaseAuthConfig: SupabaseAuthConfig | null = null
+const saveAuthSession = (session: AuthSession) => sessionStorage.setItem('boli-admin-token', JSON.stringify({ ...session, expires_at: session.expires_at || Math.floor(Date.now() / 1000) + session.expires_in }))
+const getAuthSession = (): AuthSession | null => { try { const s = sessionStorage.getItem('boli-admin-token'); return s ? JSON.parse(s) as AuthSession : null } catch { return null } }
+async function authRequest<T>(path: string, body: Record<string, unknown>, accessToken?: string, method = 'POST'): Promise<T> {
+  if (!supabaseAuthConfig) throw new Error('Sign-in is not configured yet. Please try again later.')
+  const headers: Record<string, string> = { apikey: supabaseAuthConfig.anonKey, 'Content-Type': 'application/json' }
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`
+  const res = await fetch(`${supabaseAuthConfig.url}/auth/v1${path}`, { method, headers, body: JSON.stringify(body) })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.msg || data.message || data.error_description || data.error || 'Could not complete sign-in. Please try again.')
+  return data as T
+}
 const money = (n: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n)
 const shortDate = (raw: string | null, locale = 'en-IN', language: Language = 'en') => raw ? new Date(`${raw}T00:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'short' }) : ({ en: 'Date to confirm', hi: 'तारीख तय करें', bn: 'তারিখ ঠিক করুন', kn: 'ದಿನಾಂಕ ನಿಗದಿಪಡಿಸಿ' }[language])
 const localStatus = (status: string, language: Language) => {
@@ -104,10 +118,16 @@ const indiaDateParts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkat
 const todayISO = `${indiaDateParts.find(p => p.type === 'year')?.value}-${indiaDateParts.find(p => p.type === 'month')?.value}-${indiaDateParts.find(p => p.type === 'day')?.value}`
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const token = sessionStorage.getItem('boli-admin-token')
+  let session = getAuthSession()
+  if (session && session.expires_at < Math.floor(Date.now() / 1000) + 60 && supabaseAuthConfig) {
+    try {
+      const refreshed = await authRequest<AuthSession>('/token?grant_type=refresh_token', { refresh_token: session.refresh_token })
+      saveAuthSession(refreshed); session = refreshed
+    } catch { sessionStorage.removeItem('boli-admin-token'); session = null }
+  }
   const headers = new Headers(init?.headers)
   headers.set('Content-Type', 'application/json')
-  if (token) headers.set('Authorization', `Bearer ${token}`)
+  if (session?.access_token) headers.set('Authorization', `Bearer ${session.access_token}`)
   const res = await fetch(`${API}/api${path}`, { ...init, headers })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(data.detail || 'Something went wrong. Please try again.')
@@ -122,10 +142,10 @@ export default function App() {
   const t = (key: keyof typeof copy.en) => copy[language][key]
   const [authRequired, setAuthRequired] = useState(false)
   const [authenticated, setAuthenticated] = useState(false)
-  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin')
+  const [authMode, setAuthMode] = useState<'signin' | 'signup' | 'forgot' | 'reset'>('signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [setupCode, setSetupCode] = useState('')
+  const [businessName, setBusinessName] = useState('')
   const [authError, setAuthError] = useState('')
   const [tab, setTab] = useState<Tab>('home')
   const [data, setData] = useState<Snapshot | null>(null)
@@ -156,10 +176,24 @@ export default function App() {
     let active = true
     const initialize = async () => {
       try {
-        const config = await request<{ owner_access_required: boolean }>('/config')
+        const config = await request<{ owner_access_required: boolean; supabase_url: string; supabase_anon_key: string }>('/config')
         if (!active) return
+        if (config.supabase_url && config.supabase_anon_key) supabaseAuthConfig = { url: config.supabase_url, anonKey: config.supabase_anon_key }
         setAuthRequired(config.owner_access_required)
-        const savedToken = sessionStorage.getItem('boli-admin-token')
+        const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+        const recoveryToken = hash.get('access_token')
+        const authType = hash.get('type')
+        if (recoveryToken && authType === 'recovery') {
+          const recoverySession: AuthSession = { access_token: recoveryToken, refresh_token: hash.get('refresh_token') || '', expires_in: Number(hash.get('expires_in') || 3600), expires_at: Number(hash.get('expires_at') || Math.floor(Date.now() / 1000) + 3600) }
+          saveAuthSession(recoverySession); setAuthMode('reset'); window.history.replaceState({}, document.title, window.location.pathname + window.location.search)
+          if (active) setLoading(false)
+          return
+        }
+        if (recoveryToken && authType === 'signup') {
+          saveAuthSession({ access_token: recoveryToken, refresh_token: hash.get('refresh_token') || '', expires_in: Number(hash.get('expires_in') || 3600), expires_at: Number(hash.get('expires_at') || Math.floor(Date.now() / 1000) + 3600) })
+          window.history.replaceState({}, document.title, window.location.pathname + window.location.search)
+        }
+        const savedToken = getAuthSession()
         if (config.owner_access_required && !savedToken) { setLoading(false); return }
         if (config.owner_access_required) await request('/auth/verify', { method: 'POST' })
         if (!active) return
@@ -194,26 +228,52 @@ export default function App() {
   const loginOwner = async (event: React.FormEvent) => {
     event.preventDefault()
     try {
-      const result = await request<{ access_token: string }>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) })
-      sessionStorage.setItem('boli-admin-token', result.access_token)
+      const result = await authRequest<AuthSession>('/token?grant_type=password', { email: email.trim(), password })
+      saveAuthSession(result)
       setAuthenticated(true); setAuthError(''); setPassword('')
       await refresh()
-    } catch {
-      setAuthError(t('invalidAccessCode'))
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : t('invalidAccessCode'))
     }
   }
 
   const registerOwner = async (event: React.FormEvent) => {
     event.preventDefault()
     try {
-      await request('/auth/register', { method: 'POST', body: JSON.stringify({ email, password, setup_code: setupCode }) })
-      setAuthMode('signin'); setPassword(''); setSetupCode(''); setAuthError('')
-      setNotice(language === 'hi' ? 'बिज़नेस अकाउंट बन गया। अब साइन इन करें।' : language === 'bn' ? 'ব্যবসার অ্যাকাউন্ট তৈরি হয়েছে। এবার সাইন ইন করুন।' : language === 'kn' ? 'ವ್ಯವಹಾರ ಖಾತೆ ಸಿದ್ಧವಾಗಿದೆ. ಈಗ ಸೈನ್ ಇನ್ ಮಾಡಿ.' : 'Business account created. Sign in with your email and password.')
+      const result = await authRequest<{ access_token?: string; refresh_token?: string; expires_in?: number; user?: { id: string } }>(`/signup?redirect_to=${encodeURIComponent(window.location.origin + '/')}`, { email: email.trim(), password, data: { business_name: businessName.trim() } })
+      if (result.access_token) {
+        saveAuthSession({ access_token: result.access_token, refresh_token: result.refresh_token || '', expires_in: result.expires_in || 3600, expires_at: Math.floor(Date.now() / 1000) + (result.expires_in || 3600) })
+        setAuthenticated(true); setPassword(''); setAuthError(''); await refresh()
+      } else {
+        setAuthMode('signin'); setPassword(''); setAuthError('')
+        setNotice(language === 'hi' ? 'ईमेल पर पुष्टि लिंक भेजा है। लिंक खोलकर अकाउंट चालू करें।' : language === 'bn' ? 'ইমেলে নিশ্চিতকরণ লিঙ্ক পাঠানো হয়েছে। লিঙ্কটি খুলে অ্যাকাউন্ট চালু করুন।' : language === 'kn' ? 'ಇಮೇಲ್ ದೃಢೀಕರಣ ಲಿಂಕ್ ಕಳುಹಿಸಲಾಗಿದೆ. ಅದನ್ನು ತೆರೆಯಿರಿ.' : 'Check your email for a confirmation link to activate your account.')
+      }
+    } catch (error) { setAuthError(error instanceof Error ? error.message : t('errorTryAgain')) }
+  }
+
+  const requestPasswordReset = async (event: React.FormEvent) => {
+    event.preventDefault()
+    try {
+      await authRequest('/recover?redirect_to=' + encodeURIComponent(`${window.location.origin}/`), { email: email.trim() })
+      setNotice(language === 'hi' ? 'अगर इस ईमेल से अकाउंट है, तो पासवर्ड बदलने का लिंक भेज दिया है।' : language === 'bn' ? 'এই ইমেলে অ্যাকাউন্ট থাকলে পাসওয়ার্ড বদলের লিঙ্ক পাঠানো হয়েছে।' : language === 'kn' ? 'ಈ ಇಮೇಲ್‌ಗೆ ಖಾತೆ ಇದ್ದರೆ ಪಾಸ್‌ವರ್ಡ್ ಬದಲಿಸುವ ಲಿಂಕ್ ಕಳುಹಿಸಲಾಗಿದೆ.' : 'If an account exists for this email, a password reset link has been sent.')
+      setAuthMode('signin'); setAuthError('')
+    } catch (error) { setAuthError(error instanceof Error ? error.message : t('errorTryAgain')) }
+  }
+
+  const updateRecoveredPassword = async (event: React.FormEvent) => {
+    event.preventDefault()
+    const session = getAuthSession()
+    if (!session) { setAuthMode('forgot'); setAuthError('Open the password reset link from your email first.'); return }
+    try {
+      await authRequest('/user', { password }, session.access_token, 'PUT')
+      sessionStorage.removeItem('boli-admin-token'); setPassword(''); setAuthMode('signin'); setAuthError('')
+      setNotice(language === 'hi' ? 'पासवर्ड बदल गया। अब साइन इन करें।' : language === 'bn' ? 'পাসওয়ার্ড বদলেছে। এবার সাইন ইন করুন।' : language === 'kn' ? 'ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾಗಿದೆ. ಈಗ ಸೈನ್ ಇನ್ ಮಾಡಿ.' : 'Password updated. Sign in with your new password.')
     } catch (error) { setAuthError(error instanceof Error ? error.message : t('errorTryAgain')) }
   }
 
   const logoutOwner = () => {
-    void request('/auth/logout', { method: 'POST' }).catch(() => {})
+    const session = getAuthSession()
+    if (session && supabaseAuthConfig) void authRequest('/logout', {}, session.access_token).catch(() => {})
     sessionStorage.removeItem('boli-admin-token')
     setAuthenticated(false); setData(null); setTab('home')
   }
@@ -297,7 +357,13 @@ export default function App() {
   }
 
   if (loading) return <div className="loading"><span className="brand-mark">b</span><p>Getting your business ready…</p></div>
-  if (authRequired && !authenticated && tab !== 'discover') return <main className="auth-page"><div className="auth-card"><div className="brand"><span className="brand-mark">b</span><span>boli<span className="brand-dot">.</span></span></div><h1>{authMode === 'signup' ? (language === 'hi' ? 'बिज़नेस अकाउंट बनाएँ' : language === 'bn' ? 'ব্যবসার অ্যাকাউন্ট তৈরি করুন' : language === 'kn' ? 'ವ್ಯವಹಾರ ಖಾತೆ ರಚಿಸಿ' : 'Create a business account') : t('ownerLoginTitle')}</h1><form onSubmit={authMode === 'signup' ? registerOwner : loginOwner}><label>{t('accessCode')}<input autoComplete="username" type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder={t('accessCodePlaceholder')}/></label><label>{language === 'hi' ? 'पासवर्ड' : language === 'bn' ? 'পাসওয়ার্ড' : language === 'kn' ? 'ಪಾಸ್‌ವರ್ಡ್' : 'Password'}<input autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'} minLength={authMode === 'signup' ? 10 : undefined} type="password" required value={password} onChange={e => setPassword(e.target.value)} placeholder={authMode === 'signup' ? (language === 'hi' ? 'कम से कम 10 अक्षर' : 'At least 10 characters') : '••••••••'}/></label>{authMode === 'signup' && <label>{language === 'hi' ? 'पहली बार सेटअप कोड' : language === 'bn' ? 'প্রথম সেটআপ কোড' : language === 'kn' ? 'ಆರಂಭಿಕ ಸೆಟಪ್ ಕೋಡ್' : 'Business setup code'}<input autoComplete="off" minLength={16} type="password" required value={setupCode} onChange={e => setSetupCode(e.target.value)} placeholder={language === 'hi' ? 'Render में रखा गया कोड' : 'Code saved in Render'}/></label>}{authError && <p className="auth-error" role="alert">{authError}</p>}<button className="primary-wide" type="submit">{authMode === 'signup' ? (language === 'hi' ? 'अकाउंट बनाएँ' : language === 'bn' ? 'অ্যাকাউন্ট তৈরি করুন' : language === 'kn' ? 'ಖಾತೆ ರಚಿಸಿ' : 'Create account') : t('continueToBusiness')} <ArrowUpRight size={17}/></button></form><button className="auth-public-link" onClick={() => { setAuthMode(authMode === 'signup' ? 'signin' : 'signup'); setAuthError('') }}>{authMode === 'signup' ? (language === 'hi' ? 'पहले से अकाउंट है? साइन इन करें' : language === 'bn' ? 'আগে থেকেই অ্যাকাউন্ট আছে? সাইন ইন করুন' : language === 'kn' ? 'ಈಗಾಗಲೇ ಖಾತೆ ಇದೆಯೇ? ಸೈನ್ ಇನ್ ಮಾಡಿ' : 'Already have an account? Sign in') : (language === 'hi' ? 'नया बिज़नेस यूज़र? अकाउंट बनाएँ' : language === 'bn' ? 'নতুন ব্যবসায়িক ব্যবহারকারী? অ্যাকাউন্ট তৈরি করুন' : language === 'kn' ? 'ಹೊಸ ವ್ಯವಹಾರ ಬಳಕೆದಾರರೇ? ಖಾತೆ ರಚಿಸಿ' : 'New business user? Create an account')}</button><button className="auth-public-link" onClick={() => setTab('discover')}>{t('publicEnquiryLink')}</button><label className="language-picker auth-language" aria-label={t('chooseLanguage')}><span>文</span><select value={language} onChange={e => setLanguage(e.target.value as Language)} aria-label={t('chooseLanguage')}><option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option><option value="kn">ಕನ್ನಡ</option></select></label></div></main>
+  if (authRequired && !authenticated && tab !== 'discover') {
+    const labels = language === 'hi' ? { create: 'खाता बनाएँ', forgot: 'पासवर्ड भूल गए?', reset: 'नया पासवर्ड बनाएँ', name: 'व्यवसाय का नाम', signIn: 'साइन इन करें', createAction: 'खाता बनाएँ', sendReset: 'रीसेट लिंक भेजें', update: 'पासवर्ड बदलें', back: 'साइन इन पर वापस जाएँ', switch: 'नया अकाउंट? खाता बनाएँ', have: 'पहले से खाता है? साइन इन करें', password: 'पासवर्ड', min: 'कम से कम 8 अक्षर' } : language === 'bn' ? { create: 'অ্যাকাউন্ট তৈরি করুন', forgot: 'পাসওয়ার্ড ভুলে গেছেন?', reset: 'নতুন পাসওয়ার্ড দিন', name: 'ব্যবসার নাম', signIn: 'সাইন ইন করুন', createAction: 'অ্যাকাউন্ট তৈরি করুন', sendReset: 'রিসেট লিঙ্ক পাঠান', update: 'পাসওয়ার্ড বদলান', back: 'সাইন ইন-এ ফিরুন', switch: 'নতুন ব্যবসা? অ্যাকাউন্ট তৈরি করুন', have: 'আগে থেকেই অ্যাকাউন্ট আছে? সাইন ইন', password: 'পাসওয়ার্ড', min: 'কমপক্ষে ৮ অক্ষর' } : language === 'kn' ? { create: 'ಖಾತೆ ರಚಿಸಿ', forgot: 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿರಾ?', reset: 'ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ರಚಿಸಿ', name: 'ವ್ಯವಹಾರದ ಹೆಸರು', signIn: 'ಸೈನ್ ಇನ್', createAction: 'ಖಾತೆ ರಚಿಸಿ', sendReset: 'ರೀಸೆಟ್ ಲಿಂಕ್ ಕಳುಹಿಸಿ', update: 'ಪಾಸ್‌ವರ್ಡ್ ಬದಲಿಸಿ', back: 'ಸೈನ್ ಇನ್‌ಗೆ ಹಿಂತಿರುಗಿ', switch: 'ಹೊಸ ವ್ಯವಹಾರವೇ? ಖಾತೆ ರಚಿಸಿ', have: 'ಈಗಾಗಲೇ ಖಾತೆ ಇದೆಯೇ? ಸೈನ್ ಇನ್', password: 'ಪಾಸ್‌ವರ್ಡ್', min: 'ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳು' } : { create: 'Create a business account', forgot: 'Forgot password?', reset: 'Set a new password', name: 'Business name', signIn: 'Sign in', createAction: 'Create account', sendReset: 'Send reset link', update: 'Update password', back: 'Back to sign in', switch: 'New business owner? Create an account', have: 'Already have an account? Sign in', password: 'Password', min: 'At least 8 characters' }
+    const submitAuth = authMode === 'signup' ? registerOwner : authMode === 'forgot' ? requestPasswordReset : authMode === 'reset' ? updateRecoveredPassword : loginOwner
+    const heading = authMode === 'signup' ? labels.create : authMode === 'forgot' ? labels.forgot : authMode === 'reset' ? labels.reset : t('ownerLoginTitle')
+    const action = authMode === 'signup' ? labels.createAction : authMode === 'forgot' ? labels.sendReset : authMode === 'reset' ? labels.update : labels.signIn
+    return <main className="auth-page"><div className="auth-card"><div className="brand"><span className="brand-mark">b</span><span>boli<span className="brand-dot">.</span></span></div><h1>{heading}</h1><form onSubmit={submitAuth}>{authMode === 'signup' && <label>{labels.name}<input required minLength={2} maxLength={120} value={businessName} onChange={e => setBusinessName(e.target.value)} placeholder={labels.name}/></label>}<label>{t('accessCode')}<input autoComplete="username" type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder={t('accessCodePlaceholder')}/></label>{authMode !== 'forgot' && <label>{labels.password}<input autoComplete={authMode === 'signup' || authMode === 'reset' ? 'new-password' : 'current-password'} minLength={authMode === 'signup' || authMode === 'reset' ? 8 : undefined} type="password" required value={password} onChange={e => setPassword(e.target.value)} placeholder={authMode === 'signup' || authMode === 'reset' ? labels.min : '••••••••'}/></label>}{authError && <p className="auth-error" role="alert">{authError}</p>}{notice && <p className="auth-message" role="status">{notice}</p>}<button className="primary-wide" type="submit">{action} <ArrowUpRight size={17}/></button></form>{authMode === 'signin' && <button className="auth-public-link" onClick={() => { setAuthMode('forgot'); setNotice(''); setAuthError('') }}>{labels.forgot}</button>}{(authMode === 'signin' || authMode === 'signup') && <button className="auth-public-link" onClick={() => { setAuthMode(authMode === 'signup' ? 'signin' : 'signup'); setNotice(''); setAuthError('') }}>{authMode === 'signup' ? labels.have : labels.switch}</button>}{(authMode === 'forgot' || authMode === 'reset') && <button className="auth-public-link" onClick={() => { setAuthMode('signin'); setNotice(''); setAuthError('') }}>{labels.back}</button>}<button className="auth-public-link" onClick={() => setTab('discover')}>{t('publicEnquiryLink')}</button><label className="language-picker auth-language" aria-label={t('chooseLanguage')}><span>文</span><select value={language} onChange={e => setLanguage(e.target.value as Language)} aria-label={t('chooseLanguage')}><option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option><option value="kn">ಕನ್ನಡ</option></select></label></div></main>
+  }
 
   const filteredJobs = data?.jobs.filter(job => `${job.customer} ${job.service} ${job.status}`.toLowerCase().includes(query.toLowerCase())) ?? []
   const jobsForToday = data?.jobs.filter(job => job.appointment === todayISO) ?? []

@@ -10,7 +10,9 @@ services:
     envVars:
       - key: PUBLIC_MODE
         value: "true"
-      - key: OWNER_ACCESS_CODE
+      - key: SUPABASE_URL
+        value: https://ywqxvnzryjydvsaitzcj.supabase.co
+      - key: SUPABASE_ANON_KEY
         sync: false
       - key: DATABASE_URL
         sync: false
