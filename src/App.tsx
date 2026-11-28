@@ -31,7 +31,7 @@ const copy = {
     addSomeone: 'ADD SOMEONE NEW', keepSimple: 'Keep it simple. You can add service details later.', name: 'Name', area: 'Area', addCustomerButton: 'Add customer',
     doubleCheck: 'JUST TO DOUBLE-CHECK', goAhead: 'Should I go ahead?', understood: 'I understood', customer: 'Customer', payment: 'Payment received', reviewUnderstanding: 'Boli’s understanding · please review', understoodClaude: 'Understood by Claude', yesGo: 'Yes, go ahead', working: 'Working…', change: 'No, let me change that', cancel: 'Cancel', close: 'Close', resetNotice: 'Business data restored.',
     micReady: 'Wispr Flow is ready. Start dictation and your words will appear here.', readAloudUnsupported: 'Read aloud is not supported in this browser.', errorTryAgain: 'Something went wrong. Please try again.', noPhoneDue: 'No payment due.', greeting: 'Good morning', sidebarTipHeading: 'One less thing to remember', sidebarTipBody: 'Ask Boli to keep track of a customer, job, or payment.', sidebarTipAction: 'Try saying it', ownerRole: 'Business owner', resetShort: 'Reset data',
-    ownerLoginTitle: 'Your business workspace', accessCode: 'Business access code', accessCodePlaceholder: 'Enter your access code', continueToBusiness: 'Continue', invalidAccessCode: 'That access code did not work. Try again.', publicEnquiryLink: 'Customer service enquiry', signOut: 'Sign out',
+    ownerLoginTitle: 'Sign in to your business', accessCode: 'Email address', accessCodePlaceholder: 'you@yourbusiness.com', continueToBusiness: 'Sign in', invalidAccessCode: 'Email or password is incorrect. Try again.', publicEnquiryLink: 'Book a service as a customer', signOut: 'Sign out',
   },
   hi: {
     home: 'आज का काम', jobs: 'काम का हिसाब', customers: 'मेरे ग्राहक', servicePage: 'सेवा पेज',
@@ -49,7 +49,7 @@ const copy = {
     addSomeone: 'नया ग्राहक', keepSimple: 'अभी नाम जोड़ें। काम की जानकारी बाद में जोड़ सकते हैं।', name: 'नाम', area: 'इलाका', addCustomerButton: 'ग्राहक जोड़ें',
     doubleCheck: 'एक बार देख लें', goAhead: 'क्या मैं आगे बढ़ूँ?', understood: 'मैंने यह समझा', customer: 'ग्राहक', payment: 'मिली हुई पेमेंट', reviewUnderstanding: 'Boli ने यह समझा · कृपया जाँचें', understoodClaude: 'Claude ने समझा', yesGo: 'हाँ, आगे बढ़ें', working: 'काम हो रहा है…', change: 'नहीं, मुझे बदलना है', cancel: 'रद्द करें', close: 'बंद करें', resetNotice: 'व्यवसाय का डेटा बहाल हुआ।',
     micReady: 'Wispr Flow तैयार है। बोलना शुरू करें, आपके शब्द यहाँ दिखेंगे।', readAloudUnsupported: 'इस ब्राउज़र में सुनाने की सुविधा नहीं है।', errorTryAgain: 'कुछ गड़बड़ हुई। फिर से कोशिश करें।', noPhoneDue: 'कोई पेमेंट बाकी नहीं।', greeting: 'नमस्ते', sidebarTipHeading: 'एक काम और आसान', sidebarTipBody: 'ग्राहक, काम या पेमेंट की जानकारी Boli को बताएँ।', sidebarTipAction: 'बोलकर बताएँ', ownerRole: 'व्यवसाय के मालिक', resetShort: 'डेटा रीसेट करें',
-    ownerLoginTitle: 'आपका बिज़नेस', accessCode: 'बिज़नेस एक्सेस कोड', accessCodePlaceholder: 'अपना एक्सेस कोड डालें', continueToBusiness: 'आगे बढ़ें', invalidAccessCode: 'यह एक्सेस कोड सही नहीं है। फिर से कोशिश करें।', publicEnquiryLink: 'ग्राहक की सेवा रिक्वेस्ट', signOut: 'साइन आउट',
+    ownerLoginTitle: 'अपने बिज़नेस में साइन इन करें', accessCode: 'ईमेल पता', accessCodePlaceholder: 'you@yourbusiness.com', continueToBusiness: 'साइन इन करें', invalidAccessCode: 'ईमेल या पासवर्ड सही नहीं है। फिर से कोशिश करें।', publicEnquiryLink: 'ग्राहक के रूप में सेवा बुक करें', signOut: 'साइन आउट',
   },
   bn: {
     home: 'আজকের কাজ', jobs: 'কাজের হিসাব', customers: 'আমার কাস্টমার', servicePage: 'সার্ভিস পেজ',
@@ -67,7 +67,7 @@ const copy = {
     addSomeone: 'নতুন কাস্টমার', keepSimple: 'এখন নাম যোগ করুন। কাজের তথ্য পরে যোগ করতে পারবেন।', name: 'নাম', area: 'এলাকা', addCustomerButton: 'কাস্টমার যোগ করুন',
     doubleCheck: 'একবার দেখে নিন', goAhead: 'আমি কি এগোব?', understood: 'আমি যা বুঝেছি', customer: 'কাস্টমার', payment: 'পাওয়া পেমেন্ট', reviewUnderstanding: 'Boli যা বুঝেছে · দেখে নিন', understoodClaude: 'Claude বুঝেছে', yesGo: 'হ্যাঁ, এগোন', working: 'কাজ হচ্ছে…', change: 'না, বদলাতে চাই', cancel: 'বাতিল', close: 'বন্ধ করুন', resetNotice: 'ব্যবসার তথ্য ফিরিয়ে আনা হয়েছে।',
     micReady: 'Wispr Flow তৈরি। বলা শুরু করুন, আপনার কথা এখানে দেখা যাবে।', readAloudUnsupported: 'এই ব্রাউজারে পড়ে শোনানোর সুবিধা নেই।', errorTryAgain: 'কিছু সমস্যা হয়েছে। আবার চেষ্টা করুন।', noPhoneDue: 'কোনো পেমেন্ট বাকি নেই।', greeting: 'নমস্কার', sidebarTipHeading: 'একটি কাজ কম মনে রাখুন', sidebarTipBody: 'কাস্টমার, কাজ বা পেমেন্টের কথা Boli-কে বলুন।', sidebarTipAction: 'বলে দিন', ownerRole: 'ব্যবসার মালিক', resetShort: 'তথ্য রিসেট',
-    ownerLoginTitle: 'আপনার ব্যবসা', accessCode: 'ব্যবসার অ্যাক্সেস কোড', accessCodePlaceholder: 'অ্যাক্সেস কোড লিখুন', continueToBusiness: 'এগিয়ে যান', invalidAccessCode: 'অ্যাক্সেস কোডটি ঠিক নয়। আবার চেষ্টা করুন।', publicEnquiryLink: 'কাস্টমারের পরিষেবা অনুরোধ', signOut: 'সাইন আউট',
+    ownerLoginTitle: 'আপনার ব্যবসায় সাইন ইন করুন', accessCode: 'ইমেল ঠিকানা', accessCodePlaceholder: 'you@yourbusiness.com', continueToBusiness: 'সাইন ইন করুন', invalidAccessCode: 'ইমেল বা পাসওয়ার্ড ভুল। আবার চেষ্টা করুন।', publicEnquiryLink: 'গ্রাহক হিসেবে পরিষেবা বুক করুন', signOut: 'সাইন আউট',
   },
   kn: {
     home: 'ಇಂದಿನ ಕೆಲಸ', jobs: 'ಕೆಲಸದ ಲೆಕ್ಕ', customers: 'ನನ್ನ ಗ್ರಾಹಕರು', servicePage: 'ಸೇವಾ ಪುಟ',
@@ -85,7 +85,7 @@ const copy = {
     addSomeone: 'ಹೊಸ ಗ್ರಾಹಕರು', keepSimple: 'ಈಗ ಹೆಸರು ಸೇರಿಸಿ. ಕೆಲಸದ ವಿವರವನ್ನು ನಂತರ ಸೇರಿಸಬಹುದು.', name: 'ಹೆಸರು', area: 'ಪ್ರದೇಶ', addCustomerButton: 'ಗ್ರಾಹಕರನ್ನು ಸೇರಿಸಿ',
     doubleCheck: 'ಒಮ್ಮೆ ಪರಿಶೀಲಿಸಿ', goAhead: 'ನಾನು ಮುಂದುವರಿಯಲೇ?', understood: 'ನಾನು ಅರ್ಥಮಾಡಿಕೊಂಡಿದ್ದು', customer: 'ಗ್ರಾಹಕರು', payment: 'ಸ್ವೀಕರಿಸಿದ ಪಾವತಿ', reviewUnderstanding: 'Boli ಅರ್ಥಮಾಡಿಕೊಂಡಿದ್ದು · ಪರಿಶೀಲಿಸಿ', understoodClaude: 'Claude ಅರ್ಥಮಾಡಿಕೊಂಡಿದೆ', yesGo: 'ಹೌದು, ಮುಂದುವರಿಯಿರಿ', working: 'ಕೆಲಸವಾಗುತ್ತಿದೆ…', change: 'ಬೇಡ, ಬದಲಾಯಿಸುತ್ತೇನೆ', cancel: 'ರದ್ದುಮಾಡಿ', close: 'ಮುಚ್ಚಿ', resetNotice: 'ವ್ಯವಹಾರದ ಡೇಟಾ ಮರುಸ್ಥಾಪಿಸಲಾಗಿದೆ.',
     micReady: 'Wispr Flow ಸಿದ್ಧವಾಗಿದೆ. ಮಾತನಾಡಿ, ನಿಮ್ಮ ಮಾತು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.', readAloudUnsupported: 'ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಓದಿ ಕೇಳಿಸುವ ಸೌಲಭ್ಯವಿಲ್ಲ.', errorTryAgain: 'ಏನೋ ತಪ್ಪಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.', noPhoneDue: 'ಯಾವುದೇ ಪಾವತಿ ಬಾಕಿ ಇಲ್ಲ.', greeting: 'ನಮಸ್ಕಾರ', sidebarTipHeading: 'ನೆನಪಿಡಬೇಕಾದ ಒಂದು ಕೆಲಸ ಕಡಿಮೆ', sidebarTipBody: 'ಗ್ರಾಹಕ, ಕೆಲಸ ಅಥವಾ ಪಾವತಿಯನ್ನು Boliಗೆ ತಿಳಿಸಿ.', sidebarTipAction: 'ಹೇಳಿ', ownerRole: 'ವ್ಯವಹಾರದ ಮಾಲೀಕರು', resetShort: 'ಡೇಟಾ ಮರುಹೊಂದಿಸಿ',
-    ownerLoginTitle: 'ನಿಮ್ಮ ವ್ಯವಹಾರ', accessCode: 'ವ್ಯವಹಾರ ಪ್ರವೇಶ ಕೋಡ್', accessCodePlaceholder: 'ಪ್ರವೇಶ ಕೋಡ್ ನಮೂದಿಸಿ', continueToBusiness: 'ಮುಂದುವರಿಸಿ', invalidAccessCode: 'ಪ್ರವೇಶ ಕೋಡ್ ಸರಿಯಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.', publicEnquiryLink: 'ಗ್ರಾಹಕರ ಸೇವಾ ವಿನಂತಿ', signOut: 'ಸೈನ್ ಔಟ್',
+    ownerLoginTitle: 'ನಿಮ್ಮ ವ್ಯವಹಾರಕ್ಕೆ ಸೈನ್ ಇನ್ ಮಾಡಿ', accessCode: 'ಇಮೇಲ್ ವಿಳಾಸ', accessCodePlaceholder: 'you@yourbusiness.com', continueToBusiness: 'ಸೈನ್ ಇನ್', invalidAccessCode: 'ಇಮೇಲ್ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ತಪ್ಪಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.', publicEnquiryLink: 'ಗ್ರಾಹಕರಾಗಿ ಸೇವೆ ಬುಕ್ ಮಾಡಿ', signOut: 'ಸೈನ್ ಔಟ್',
   },
 } as const
 
@@ -104,10 +104,10 @@ const indiaDateParts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkat
 const todayISO = `${indiaDateParts.find(p => p.type === 'year')?.value}-${indiaDateParts.find(p => p.type === 'month')?.value}-${indiaDateParts.find(p => p.type === 'day')?.value}`
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const accessCode = sessionStorage.getItem('boli-owner-access-code')
+  const credentials = sessionStorage.getItem('boli-owner-credentials')
   const headers = new Headers(init?.headers)
   headers.set('Content-Type', 'application/json')
-  if (accessCode) headers.set('Authorization', `Basic ${btoa(`owner:${accessCode}`)}`)
+  if (credentials) headers.set('Authorization', `Basic ${credentials}`)
   const res = await fetch(`${API}/api${path}`, { ...init, headers })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(data.detail || 'Something went wrong. Please try again.')
@@ -122,7 +122,8 @@ export default function App() {
   const t = (key: keyof typeof copy.en) => copy[language][key]
   const [authRequired, setAuthRequired] = useState(false)
   const [authenticated, setAuthenticated] = useState(false)
-  const [accessCode, setAccessCode] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [authError, setAuthError] = useState('')
   const [tab, setTab] = useState<Tab>('home')
   const [data, setData] = useState<Snapshot | null>(null)
@@ -156,14 +157,14 @@ export default function App() {
         const config = await request<{ owner_access_required: boolean }>('/config')
         if (!active) return
         setAuthRequired(config.owner_access_required)
-        const savedCode = sessionStorage.getItem('boli-owner-access-code')
-        if (config.owner_access_required && !savedCode) { setLoading(false); return }
+        const savedCredentials = sessionStorage.getItem('boli-owner-credentials')
+        if (config.owner_access_required && !savedCredentials) { setLoading(false); return }
         if (config.owner_access_required) await request('/auth/verify', { method: 'POST' })
         if (!active) return
         setAuthenticated(true)
         await refresh()
       } catch {
-        sessionStorage.removeItem('boli-owner-access-code')
+        sessionStorage.removeItem('boli-owner-credentials')
         if (active) { setAuthenticated(false); setLoading(false) }
       }
     }
@@ -190,19 +191,19 @@ export default function App() {
 
   const loginOwner = async (event: React.FormEvent) => {
     event.preventDefault()
-    sessionStorage.setItem('boli-owner-access-code', accessCode)
+    sessionStorage.setItem('boli-owner-credentials', btoa(`${email.trim()}:${password}`))
     try {
       await request('/auth/verify', { method: 'POST' })
-      setAuthenticated(true); setAuthError(''); setAccessCode('')
+      setAuthenticated(true); setAuthError(''); setPassword('')
       await refresh()
     } catch {
-      sessionStorage.removeItem('boli-owner-access-code')
+      sessionStorage.removeItem('boli-owner-credentials')
       setAuthError(t('invalidAccessCode'))
     }
   }
 
   const logoutOwner = () => {
-    sessionStorage.removeItem('boli-owner-access-code')
+    sessionStorage.removeItem('boli-owner-credentials')
     setAuthenticated(false); setData(null); setTab('home')
   }
 
@@ -285,7 +286,7 @@ export default function App() {
   }
 
   if (loading) return <div className="loading"><span className="brand-mark">b</span><p>Getting your business ready…</p></div>
-  if (authRequired && !authenticated && tab !== 'discover') return <main className="auth-page"><div className="auth-card"><div className="brand"><span className="brand-mark">b</span><span>boli<span className="brand-dot">.</span></span></div><h1>{t('ownerLoginTitle')}</h1><form onSubmit={loginOwner}><label>{t('accessCode')}<input autoComplete="current-password" type="password" required value={accessCode} onChange={e => setAccessCode(e.target.value)} placeholder={t('accessCodePlaceholder')}/></label>{authError && <p className="auth-error" role="alert">{authError}</p>}<button className="primary-wide" type="submit">{t('continueToBusiness')} <ArrowUpRight size={17}/></button></form><button className="auth-public-link" onClick={() => setTab('discover')}>{t('publicEnquiryLink')}</button><label className="language-picker auth-language" aria-label={t('chooseLanguage')}><span>文</span><select value={language} onChange={e => setLanguage(e.target.value as Language)} aria-label={t('chooseLanguage')}><option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option><option value="kn">ಕನ್ನಡ</option></select></label></div></main>
+  if (authRequired && !authenticated && tab !== 'discover') return <main className="auth-page"><div className="auth-card"><div className="brand"><span className="brand-mark">b</span><span>boli<span className="brand-dot">.</span></span></div><h1>{t('ownerLoginTitle')}</h1><form onSubmit={loginOwner}><label>{t('accessCode')}<input autoComplete="username" type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder={t('accessCodePlaceholder')}/></label><label>{language === 'hi' ? 'पासवर्ड' : language === 'bn' ? 'পাসওয়ার্ড' : language === 'kn' ? 'ಪಾಸ್‌ವರ್ಡ್' : 'Password'}<input autoComplete="current-password" type="password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••"/></label>{authError && <p className="auth-error" role="alert">{authError}</p>}<button className="primary-wide" type="submit">{t('continueToBusiness')} <ArrowUpRight size={17}/></button></form><button className="auth-public-link" onClick={() => setTab('discover')}>{t('publicEnquiryLink')}</button><label className="language-picker auth-language" aria-label={t('chooseLanguage')}><span>文</span><select value={language} onChange={e => setLanguage(e.target.value as Language)} aria-label={t('chooseLanguage')}><option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option><option value="kn">ಕನ್ನಡ</option></select></label></div></main>
 
   const filteredJobs = data?.jobs.filter(job => `${job.customer} ${job.service} ${job.status}`.toLowerCase().includes(query.toLowerCase())) ?? []
   const jobsForToday = data?.jobs.filter(job => job.appointment === todayISO) ?? []

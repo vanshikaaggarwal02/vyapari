@@ -12,5 +12,7 @@ services:
         value: "true"
       - key: OWNER_ACCESS_CODE
         sync: false
+      - key: OWNER_EMAIL
+        value: owner@vyapari.app
       - key: DATABASE_URL
         sync: false

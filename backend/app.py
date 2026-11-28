@@ -23,6 +23,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship,
 load_dotenv()
 PUBLIC_MODE = os.getenv("PUBLIC_MODE", "false").lower() == "true"
 OWNER_ACCESS_CODE = os.getenv("OWNER_ACCESS_CODE", "")
+OWNER_EMAIL = os.getenv("OWNER_EMAIL", "owner@vyapari.app")
 
 if PUBLIC_MODE and len(OWNER_ACCESS_CODE) < 16:
     raise RuntimeError("PUBLIC_MODE requires an OWNER_ACCESS_CODE of at least 16 characters.")
@@ -116,10 +117,10 @@ def require_owner(credentials: Optional[HTTPBasicCredentials] = Depends(basic_au
     code = os.getenv("OWNER_ACCESS_CODE", "")
     if not code and os.getenv("PUBLIC_MODE", "false").lower() != "true":
         return True
-    valid_user = credentials is not None and secrets.compare_digest(credentials.username, "owner")
+    valid_user = credentials is not None and secrets.compare_digest(credentials.username.casefold(), OWNER_EMAIL.casefold())
     valid_code = credentials is not None and secrets.compare_digest(credentials.password, code)
     if not (valid_user and valid_code):
-        raise HTTPException(401, "Enter the business access code to continue.", headers={"WWW-Authenticate": "Basic"})
+        raise HTTPException(401, "Email or password is incorrect.", headers={"WWW-Authenticate": "Basic"})
     return True
 
 

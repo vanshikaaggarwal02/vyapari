@@ -110,7 +110,7 @@ def test_payment_cannot_exceed_selected_jobs_balance():
 def test_owner_data_requires_access_code_when_configured(monkeypatch):
     monkeypatch.setenv("OWNER_ACCESS_CODE", "a-long-test-access-code")
     assert client.get("/api/snapshot").status_code == 401
-    assert client.get("/api/snapshot", auth=("owner", "a-long-test-access-code")).status_code == 200
+    assert client.get("/api/snapshot", auth=("owner@vyapari.app", "a-long-test-access-code")).status_code == 200
 
 
 def test_customer_enquiries_remain_public_when_owner_access_is_enabled(monkeypatch):

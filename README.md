@@ -46,7 +46,7 @@ Copy `.env.example` to `.env` and configure only the providers you have credenti
 
 - `ANTHROPIC_API_KEY`: optional for the current demo. When configured, FastAPI uses Claude for intent extraction.
 - `ANTHROPIC_MODEL`: model name accepted by your Anthropic account (defaults to `claude-haiku-4-5-20251001`, listed as active in Anthropic's [model deprecation reference](https://docs.anthropic.com/en/docs/about-claude/model-deprecations)).
-- `DATABASE_URL`: defaults to local SQLite. For Supabase, copy the project's Session Pooler connection string and enter it only in Render's secret field. The app accepts `postgres://`, `postgresql://`, or `postgresql+psycopg://` and selects psycopg automatically. Keep passwords private. The owner access-code gate protects app routes; database RLS is enabled by default for new tables, and the app connects through its server-side database URL.
+- `DATABASE_URL`: defaults to local SQLite. For Supabase, copy the project's Session Pooler connection string and enter it only in Render's secret field. The app accepts `postgres://`, `postgresql://`, or `postgresql+psycopg://` and selects psycopg automatically. Keep passwords private. The owner sign-in protects business routes; `OWNER_EMAIL` is its login and `OWNER_ACCESS_CODE` is the password secret. Database access stays server-side.
 - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`: reserved for future Supabase Auth/Storage integration; not used by this current SQLAlchemy database connection.
 
 Do not put secret values in `VITE_*` frontend variables or commit `.env`.
@@ -63,7 +63,7 @@ Do not put secret values in `VITE_*` frontend variables or commit `.env`.
 - `POST /api/followups` and `POST /api/followups/{id}/done` — add and complete in-app reminders.
 - `POST /api/demo/reset` — reset demo seed data.
 
-The public deployment recipe enables an owner access code for owner data and requires PostgreSQL. Public customer enquiries stay open and return only a receipt. This is a single-business pilot gate; it is not multi-user authentication or tenant isolation. Add proper user accounts, rate limiting and database policies before using real customer records. By default, intent parsing uses local demo rules and audio is never sent by Boli. Claude intent processing runs only if `ANTHROPIC_API_KEY` is configured.
+The public deployment recipe enables one configured owner sign-in and requires PostgreSQL. Public customers can submit service enquiries without an account and receive a receipt. Customer registration, customer sign-in, and self-service booking history are not implemented yet. This is a single-business pilot; it is not multi-user authentication or tenant isolation. By default, intent parsing uses local demo rules and audio is never sent by Boli. Claude intent processing runs only if `ANTHROPIC_API_KEY` is configured.
 
 ## Public hosting (Render + Supabase)
 
@@ -71,9 +71,10 @@ The public deployment recipe enables an owner access code for owner data and req
 
 - `PUBLIC_MODE=true` (set by the blueprint)
 - `OWNER_ACCESS_CODE`: choose a private random value of at least 16 characters.
+- `OWNER_EMAIL`: login email for the single business admin (defaults to `owner@vyapari.app`).
 - `DATABASE_URL`: Supabase's Session Pooler PostgreSQL URL (copy it from the Supabase Connect panel).
 
-To deploy, push this project to a private GitHub repository, create a Supabase project and copy its PostgreSQL connection string, then create a Render Blueprint from that repository. Enter the access code and database URL into Render's secret fields. Keep secrets in the provider dashboard; never commit them or paste them into chat. The service health endpoint is `/api/health`.
+To deploy, push this project to GitHub, create a Supabase project and copy its PostgreSQL connection string, then create a Render Blueprint from that repository. Enter the admin password and database URL into Render's secret fields. Keep secrets in the provider dashboard; never commit them or paste them into chat. The service health endpoint is `/api/health`.
 
 Render's free service sleeps after inactivity and has monthly usage limits; Supabase's free database has storage/egress limits and can pause when inactive. This can be $0 for a small pilot within current quotas, but is not guaranteed free at higher usage and is not suitable for an always-on reliability requirement.
 
