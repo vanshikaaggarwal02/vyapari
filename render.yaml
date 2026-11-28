@@ -3,6 +3,7 @@ services:
     name: boli-business-assistant
     runtime: docker
     plan: free
+    region: singapore
     dockerfilePath: ./Dockerfile.public
     dockerContext: .
     healthCheckPath: /api/health
