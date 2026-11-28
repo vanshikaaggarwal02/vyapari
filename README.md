@@ -46,7 +46,7 @@ Copy `.env.example` to `.env` and configure only the providers you have credenti
 
 - `ANTHROPIC_API_KEY`: optional for the current demo. When configured, FastAPI uses Claude for intent extraction.
 - `ANTHROPIC_MODEL`: model name accepted by your Anthropic account (defaults to `claude-haiku-4-5-20251001`, listed as active in Anthropic's [model deprecation reference](https://docs.anthropic.com/en/docs/about-claude/model-deprecations)).
-- `DATABASE_URL`: defaults to local SQLite. For Supabase PostgreSQL, use the project's PostgreSQL connection string (SQLAlchemy `postgresql+psycopg://...`). Keep passwords and service keys private. For production, configure a restricted database user and enable appropriate Supabase RLS/auth before exposing owner records.
+- `DATABASE_URL`: defaults to local SQLite. For Supabase, copy the project's Session Pooler connection string and enter it only in Render's secret field. The app accepts `postgres://`, `postgresql://`, or `postgresql+psycopg://` and selects psycopg automatically. Keep passwords private. The owner access-code gate protects app routes; database RLS is enabled by default for new tables, and the app connects through its server-side database URL.
 - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`: reserved for future Supabase Auth/Storage integration; not used by this current SQLAlchemy database connection.
 
 Do not put secret values in `VITE_*` frontend variables or commit `.env`.
@@ -71,7 +71,7 @@ The public deployment recipe enables an owner access code for owner data and req
 
 - `PUBLIC_MODE=true` (set by the blueprint)
 - `OWNER_ACCESS_CODE`: choose a private random value of at least 16 characters.
-- `DATABASE_URL`: Supabase PostgreSQL SQLAlchemy URL, using `postgresql+psycopg://...`.
+- `DATABASE_URL`: Supabase's Session Pooler PostgreSQL URL (copy it from the Supabase Connect panel).
 
 To deploy, push this project to a private GitHub repository, create a Supabase project and copy its PostgreSQL connection string, then create a Render Blueprint from that repository. Enter the access code and database URL into Render's secret fields. Keep secrets in the provider dashboard; never commit them or paste them into chat. The service health endpoint is `/api/health`.
 

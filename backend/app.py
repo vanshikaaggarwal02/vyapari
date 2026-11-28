@@ -33,6 +33,10 @@ def india_today() -> date:
     return (datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)).date()
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./data/boli.db")
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL.removeprefix("postgres://")
+elif DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL.removeprefix("postgresql://")
 if PUBLIC_MODE and DATABASE_URL.startswith("sqlite"):
     raise RuntimeError("PUBLIC_MODE requires a persistent PostgreSQL DATABASE_URL.")
 if DATABASE_URL.startswith("sqlite"):
