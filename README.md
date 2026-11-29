@@ -1,10 +1,10 @@
-# Boli — voice-first business assistant
+# Vyapari — voice-first business assistant
 
-Boli helps India's independent service professionals manage enquiries, jobs, appointments and payments by speaking naturally. The owner feed and the customer enquiry path are designed for phones first. Text entry remains available for Wispr Flow and native keyboard dictation.
+Vyapari helps India's independent service professionals manage enquiries, jobs, appointments and payments by speaking naturally. The owner feed and the customer enquiry path are designed for phones first. Text entry remains available for Wispr Flow and native keyboard dictation.
 
 ## Current build
 
-The repository began empty; no official Docker starter was included. The current build has a FastAPI API, seeded SQLite demo data, a mobile-first React/Vite/TypeScript interface, and Docker Compose services. The owner feed, customer list/create, job status, in-app follow-ups, customer enquiries, read-aloud, payment recording, and action confirmation are wired to the API. Voice dictation uses Wispr Flow to fill focused text fields; Boli does not record or upload audio. Intent handling uses local demo rules unless an Anthropic key is explicitly configured.
+The repository began empty; no official Docker starter was included. The current build has a FastAPI API, seeded SQLite demo data, a mobile-first React/Vite/TypeScript interface, and Docker Compose services. The owner feed, customer list/create, job status, in-app follow-ups, customer enquiries, read-aloud, payment recording, and action confirmation are wired to the API. Voice dictation uses Wispr Flow to fill focused text fields; Vyapari does not record or upload audio. Intent handling uses local demo rules unless an Anthropic key is explicitly configured.
 
 ## Run locally with Docker
 
@@ -64,7 +64,7 @@ Do not put secret values in `VITE_*` frontend variables or commit `.env`.
 - `POST /api/demo/reset` — reset demo seed data.
 - `POST /api/demo/load` — add fictional sample records to an empty signed-in business workspace.
 
-The public deployment recipe uses Supabase Auth for email/password sign-in, self-service account creation, and password recovery. No shared setup code is required. Each owner record is scoped to the verified Supabase user ID; new owner workspaces start empty. Existing sample records and public enquiries remain in the original demo business workspace. Supabase email confirmation and recovery depend on its email provider; configure the Supabase Site URL and redirect allowlist for the deployed app, and configure custom SMTP for reliable delivery. Public customers can submit service enquiries without an account and receive a receipt. Customer registration, customer sign-in, and self-service booking history are not implemented. By default, intent parsing uses local demo rules and audio is never sent by Boli. Claude intent processing runs only if `ANTHROPIC_API_KEY` is configured.
+The public deployment recipe uses Supabase Auth for email/password sign-in, self-service account creation, and password recovery. No shared setup code is required. Each owner record is scoped to the verified Supabase user ID; new owner workspaces start empty. Existing sample records and public enquiries remain in the original demo business workspace. Supabase email confirmation and recovery depend on its email provider; configure the Supabase Site URL and redirect allowlist for the deployed app, and configure custom SMTP for reliable delivery. Public customers can submit service enquiries without an account and receive a receipt. Customer registration, customer sign-in, and self-service booking history are not implemented. By default, intent parsing uses local demo rules and audio is never sent by Vyapari. Claude intent processing runs only if `ANTHROPIC_API_KEY` is configured.
 
 ## Public hosting (Render + Supabase)
 
@@ -82,7 +82,7 @@ Render's free service sleeps after inactivity and has monthly usage limits; Supa
 
 ## Voice provider choice
 
-The voice buttons focus the related text field and show a Wispr Flow hint. Wispr Flow inserts its transcript as text; Boli does not access the microphone or call a speech-to-text API. Boli's business intent parser is deterministic demo logic by default. Browser SpeechSynthesis reads content aloud using voices available on the device/browser. Boli does not call an undocumented Wispr API.
+The voice buttons focus the related text field and show a Wispr Flow hint. Wispr Flow inserts its transcript as text; Vyapari does not access the microphone or call a speech-to-text API. Vyapari's business intent parser is deterministic demo logic by default. Browser SpeechSynthesis reads content aloud using voices available on the device/browser. Vyapari does not call an undocumented Wispr API.
 
 ## Languages
 

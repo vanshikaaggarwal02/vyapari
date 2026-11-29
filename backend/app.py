@@ -118,7 +118,7 @@ def seed() -> None:
 
 
 seed()
-app = FastAPI(title="Boli business assistant", version="0.1.0")
+app = FastAPI(title="Vyapari business assistant", version="0.1.0")
 allowed_origins = os.getenv("APP_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
 app.add_middleware(CORSMiddleware, allow_origins=[origin.strip() for origin in allowed_origins if origin.strip()], allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type"])
 def require_owner(authorization: Optional[str] = Header(default=None)) -> dict[str, str]:

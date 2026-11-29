@@ -1,5 +1,5 @@
-const CACHE = 'boli-shell-v1'
-const SHELL = ['/', '/manifest.webmanifest', '/boli.svg', '/offline.html']
+const CACHE = 'vyapari-shell-v2'
+const SHELL = ['/', '/manifest.webmanifest', '/vyapari.svg', '/offline.html']
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()))

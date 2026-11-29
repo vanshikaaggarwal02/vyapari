@@ -8,7 +8,7 @@ Updated 2026-11-28. The workspace was initially empty except for `outputs/` and 
 - **Backend:** FastAPI + Pydantic + SQLAlchemy REST API.
 - **Database:** SQLite for local/demo by default; PostgreSQL via `DATABASE_URL`/psycopg. Supabase Auth verifies business-owner sessions. Business rows are scoped by the verified Supabase user ID; existing seed data and the unauthenticated enquiry form belong to the original demo workspace.
 - **AI:** Claude Messages API intent extraction when configured; without a Claude key, a clearly labelled deterministic demo parser handles a limited set of tested commands.
-- **Speech:** Wispr Flow/native dictation fills the focused text fields. Boli does not record or upload audio. Browser `SpeechSynthesis` reads content aloud.
+- **Speech:** Wispr Flow/native dictation fills the focused text fields. Vyapari does not record or upload audio. Browser `SpeechSynthesis` reads content aloud.
 - **Languages:** English, Hindi, Bengali, and Kannada interface strings, with a persistent top-bar language selector. User-entered customer/job details are preserved as entered.
 - **Containers:** `api` and `web` services in local Docker Compose; SQLite data persists in a named volume. `Dockerfile.public` serves the built frontend and API from one container for low-cost hosting.
 
@@ -39,7 +39,7 @@ Updated 2026-11-28. The workspace was initially empty except for `outputs/` and 
 - `docker compose config --quiet` — passed. Attempting to build the new public image in this session failed because Docker Desktop's socket denied access (`permission denied`); image runtime remains to be verified after Docker permissions/daemon are available.
 - `docker compose up --build -d` — both containers running; API health check green. Vite-to-API service health verified inside the Compose network.
 - Browser inspection at mobile width confirmed the owner feed; the confirmed Hinglish Amit repair/payment action updated the database and feed; customer enquiry and customer creation persisted through the API. Demo data was reset to the original seeded state afterward.
-- Wispr Flow dictation depends on the Wispr app/keyboard being installed and authorized on the user's device. Boli does not request microphone permission or transmit audio. Claude is not called unless an Anthropic API key is explicitly configured.
+- Wispr Flow dictation depends on the Wispr app/keyboard being installed and authorized on the user's device. Vyapari does not request microphone permission or transmit audio. Claude is not called unless an Anthropic API key is explicitly configured.
 
 ## Required configuration
 
@@ -50,7 +50,7 @@ Copy `.env.example` to `.env`:
 - `SUPABASE_URL` and `SUPABASE_ANON_KEY`: required in public mode for owner sign-in, signup, password reset, and API session verification. The service-role key is not used.
 - Browser speech synthesis and Wispr/native keyboard dictation need no app API key.
 
-Wispr Flow is used through normal focused text fields; there is no Boli-to-Wispr API integration and no audio upload from Boli. See the [official hackathon page](https://hackos.scaler.com/wispr/).
+Wispr Flow is used through normal focused text fields; there is no Vyapari-to-Wispr API integration and no audio upload from Vyapari. See the [official hackathon page](https://hackos.scaler.com/wispr/).
 
 ## In progress / not ready for submission
 
