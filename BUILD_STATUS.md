@@ -26,7 +26,9 @@ Updated 2026-11-28. The workspace was initially empty except for `outputs/` and 
 - Environment example, Dockerfiles, Compose, PWA manifest/icon/service worker/offline screen, local setup, API docs, and run instructions.
 - Email/password business-owner sign-in, self-service account creation, password recovery, and Supabase session refresh; no shared setup code.
 - Tenant scoping for customers, jobs/payments, follow-ups, assistant parsing/actions, snapshots, and row updates. A business owner cannot access another owner's rows by changing a record ID.
+- Empty authenticated workspaces can opt in to fictional sample customers, jobs, addresses, payments, and follow-ups for demos.
 - PostgreSQL-only public mode and Render Blueprint variables for Supabase Auth; customer enquiry receipts do not expose owner records.
+- Three-minute hackathon video script in `outputs/VIDEO_SCRIPT_3_MIN.md`.
 
 ## Verification
 

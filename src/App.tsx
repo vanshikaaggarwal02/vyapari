@@ -30,7 +30,7 @@ const copy = {
     paymentReceived: 'PAYMENT RECEIVED', recordPaymentTitle: 'Record a payment', outstanding: 'Outstanding', amountReceived: 'Amount received', confirmPayment: 'Confirm payment received', saving: 'Saving…',
     addSomeone: 'ADD SOMEONE NEW', keepSimple: 'Keep it simple. You can add service details later.', name: 'Name', area: 'Area', addCustomerButton: 'Add customer',
     doubleCheck: 'JUST TO DOUBLE-CHECK', goAhead: 'Should I go ahead?', understood: 'I understood', customer: 'Customer', payment: 'Payment received', reviewUnderstanding: 'Boli’s understanding · please review', understoodClaude: 'Understood by Claude', yesGo: 'Yes, go ahead', working: 'Working…', change: 'No, let me change that', cancel: 'Cancel', close: 'Close', resetNotice: 'Business data restored.',
-    micReady: 'Wispr Flow is ready. Start dictation and your words will appear here.', readAloudUnsupported: 'Read aloud is not supported in this browser.', errorTryAgain: 'Something went wrong. Please try again.', noPhoneDue: 'No payment due.', greeting: 'Good morning', sidebarTipHeading: 'One less thing to remember', sidebarTipBody: 'Ask Boli to keep track of a customer, job, or payment.', sidebarTipAction: 'Try saying it', ownerRole: 'Business owner', resetShort: 'Reset data',
+    micReady: 'Wispr Flow is ready. Start dictation and your words will appear here.', readAloudUnsupported: 'Read aloud is not supported in this browser.', errorTryAgain: 'Something went wrong. Please try again.', noPhoneDue: 'No payment due.', greeting: 'Good morning', sidebarTipHeading: 'One less thing to remember', sidebarTipBody: 'Ask Boli to keep track of a customer, job, or payment.', sidebarTipAction: 'Try saying it', ownerRole: 'Business owner', resetShort: 'Reset data', loadDemoData: 'Load sample data', demoDataDescription: 'Explore the feed with fictional customers, jobs, payments, and follow-ups.', demoDataLoaded: 'Sample records added to this business.',
     ownerLoginTitle: 'Sign in to your business', accessCode: 'Email address', accessCodePlaceholder: 'you@yourbusiness.com', continueToBusiness: 'Sign in', invalidAccessCode: 'Email or password is incorrect. Try again.', publicEnquiryLink: 'Book a service as a customer', signOut: 'Sign out', locationLandmark: 'Service address or nearby landmark', locationPlaceholder: 'Street, area, and a nearby landmark', openMap: 'Open in Google Maps', copyLocation: 'Copy location',
   },
   hi: {
@@ -48,7 +48,7 @@ const copy = {
     paymentReceived: 'पेमेंट मिल गया', recordPaymentTitle: 'पेमेंट दर्ज करें', outstanding: 'बाकी रकम', amountReceived: 'मिली हुई रकम', confirmPayment: 'पेमेंट मिलने की पुष्टि करें', saving: 'सेव हो रहा है…',
     addSomeone: 'नया ग्राहक', keepSimple: 'अभी नाम जोड़ें। काम की जानकारी बाद में जोड़ सकते हैं।', name: 'नाम', area: 'इलाका', addCustomerButton: 'ग्राहक जोड़ें',
     doubleCheck: 'एक बार देख लें', goAhead: 'क्या मैं आगे बढ़ूँ?', understood: 'मैंने यह समझा', customer: 'ग्राहक', payment: 'मिली हुई पेमेंट', reviewUnderstanding: 'Boli ने यह समझा · कृपया जाँचें', understoodClaude: 'Claude ने समझा', yesGo: 'हाँ, आगे बढ़ें', working: 'काम हो रहा है…', change: 'नहीं, मुझे बदलना है', cancel: 'रद्द करें', close: 'बंद करें', resetNotice: 'व्यवसाय का डेटा बहाल हुआ।',
-    micReady: 'Wispr Flow तैयार है। बोलना शुरू करें, आपके शब्द यहाँ दिखेंगे।', readAloudUnsupported: 'इस ब्राउज़र में सुनाने की सुविधा नहीं है।', errorTryAgain: 'कुछ गड़बड़ हुई। फिर से कोशिश करें।', noPhoneDue: 'कोई पेमेंट बाकी नहीं।', greeting: 'नमस्ते', sidebarTipHeading: 'एक काम और आसान', sidebarTipBody: 'ग्राहक, काम या पेमेंट की जानकारी Boli को बताएँ।', sidebarTipAction: 'बोलकर बताएँ', ownerRole: 'व्यवसाय के मालिक', resetShort: 'डेटा रीसेट करें',
+    micReady: 'Wispr Flow तैयार है। बोलना शुरू करें, आपके शब्द यहाँ दिखेंगे।', readAloudUnsupported: 'इस ब्राउज़र में सुनाने की सुविधा नहीं है।', errorTryAgain: 'कुछ गड़बड़ हुई। फिर से कोशिश करें।', noPhoneDue: 'कोई पेमेंट बाकी नहीं।', greeting: 'नमस्ते', sidebarTipHeading: 'एक काम और आसान', sidebarTipBody: 'ग्राहक, काम या पेमेंट की जानकारी Boli को बताएँ।', sidebarTipAction: 'बोलकर बताएँ', ownerRole: 'व्यवसाय के मालिक', resetShort: 'डेटा रीसेट करें', loadDemoData: 'नमूना डेटा जोड़ें', demoDataDescription: 'नकली ग्राहकों, काम, पेमेंट और रिमाइंडर के साथ ऐप देखें।', demoDataLoaded: 'नमूना रिकॉर्ड इस व्यवसाय में जोड़ दिए गए।',
     ownerLoginTitle: 'अपने बिज़नेस में साइन इन करें', accessCode: 'ईमेल पता', accessCodePlaceholder: 'you@yourbusiness.com', continueToBusiness: 'साइन इन करें', invalidAccessCode: 'ईमेल या पासवर्ड सही नहीं है। फिर से कोशिश करें।', publicEnquiryLink: 'ग्राहक के रूप में सेवा बुक करें', signOut: 'साइन आउट', locationLandmark: 'सेवा का पता या पास की मशहूर जगह', locationPlaceholder: 'गली, इलाका और पास की कोई मशहूर जगह', openMap: 'Google Maps में खोलें', copyLocation: 'पता कॉपी करें',
   },
   bn: {
@@ -66,7 +66,7 @@ const copy = {
     paymentReceived: 'পেমেন্ট পাওয়া গেছে', recordPaymentTitle: 'পেমেন্ট লিখুন', outstanding: 'বাকি টাকা', amountReceived: 'পাওয়া টাকার পরিমাণ', confirmPayment: 'পেমেন্ট পাওয়া নিশ্চিত করুন', saving: 'সেভ হচ্ছে…',
     addSomeone: 'নতুন কাস্টমার', keepSimple: 'এখন নাম যোগ করুন। কাজের তথ্য পরে যোগ করতে পারবেন।', name: 'নাম', area: 'এলাকা', addCustomerButton: 'কাস্টমার যোগ করুন',
     doubleCheck: 'একবার দেখে নিন', goAhead: 'আমি কি এগোব?', understood: 'আমি যা বুঝেছি', customer: 'কাস্টমার', payment: 'পাওয়া পেমেন্ট', reviewUnderstanding: 'Boli যা বুঝেছে · দেখে নিন', understoodClaude: 'Claude বুঝেছে', yesGo: 'হ্যাঁ, এগোন', working: 'কাজ হচ্ছে…', change: 'না, বদলাতে চাই', cancel: 'বাতিল', close: 'বন্ধ করুন', resetNotice: 'ব্যবসার তথ্য ফিরিয়ে আনা হয়েছে।',
-    micReady: 'Wispr Flow তৈরি। বলা শুরু করুন, আপনার কথা এখানে দেখা যাবে।', readAloudUnsupported: 'এই ব্রাউজারে পড়ে শোনানোর সুবিধা নেই।', errorTryAgain: 'কিছু সমস্যা হয়েছে। আবার চেষ্টা করুন।', noPhoneDue: 'কোনো পেমেন্ট বাকি নেই।', greeting: 'নমস্কার', sidebarTipHeading: 'একটি কাজ কম মনে রাখুন', sidebarTipBody: 'কাস্টমার, কাজ বা পেমেন্টের কথা Boli-কে বলুন।', sidebarTipAction: 'বলে দিন', ownerRole: 'ব্যবসার মালিক', resetShort: 'তথ্য রিসেট',
+    micReady: 'Wispr Flow তৈরি। বলা শুরু করুন, আপনার কথা এখানে দেখা যাবে।', readAloudUnsupported: 'এই ব্রাউজারে পড়ে শোনানোর সুবিধা নেই।', errorTryAgain: 'কিছু সমস্যা হয়েছে। আবার চেষ্টা করুন।', noPhoneDue: 'কোনো পেমেন্ট বাকি নেই।', greeting: 'নমস্কার', sidebarTipHeading: 'একটি কাজ কম মনে রাখুন', sidebarTipBody: 'কাস্টমার, কাজ বা পেমেন্টের কথা Boli-কে বলুন।', sidebarTipAction: 'বলে দিন', ownerRole: 'ব্যবসার মালিক', resetShort: 'তথ্য রিসেট', loadDemoData: 'নমুনা ডেটা যোগ করুন', demoDataDescription: 'নমুনা গ্রাহক, কাজ, পেমেন্ট ও ফলো-আপ দিয়ে অ্যাপটি দেখুন।', demoDataLoaded: 'এই ব্যবসায় নমুনা রেকর্ড যোগ হয়েছে।',
     ownerLoginTitle: 'আপনার ব্যবসায় সাইন ইন করুন', accessCode: 'ইমেল ঠিকানা', accessCodePlaceholder: 'you@yourbusiness.com', continueToBusiness: 'সাইন ইন করুন', invalidAccessCode: 'ইমেল বা পাসওয়ার্ড ভুল। আবার চেষ্টা করুন।', publicEnquiryLink: 'গ্রাহক হিসেবে পরিষেবা বুক করুন', signOut: 'সাইন আউট', locationLandmark: 'কাজের ঠিকানা বা কাছের পরিচিত জায়গা', locationPlaceholder: 'রাস্তা, এলাকা ও কাছের পরিচিত জায়গা', openMap: 'Google Maps-এ খুলুন', copyLocation: 'ঠিকানা কপি করুন',
   },
   kn: {
@@ -84,7 +84,7 @@ const copy = {
     paymentReceived: 'ಪಾವತಿ ಬಂದಿದೆ', recordPaymentTitle: 'ಪಾವತಿ ದಾಖಲಿಸಿ', outstanding: 'ಬಾಕಿ ಮೊತ್ತ', amountReceived: 'ಸ್ವೀಕರಿಸಿದ ಮೊತ್ತ', confirmPayment: 'ಪಾವತಿ ಬಂದಿರುವುದನ್ನು ಖಚಿತಪಡಿಸಿ', saving: 'ಉಳಿಸಲಾಗುತ್ತಿದೆ…',
     addSomeone: 'ಹೊಸ ಗ್ರಾಹಕರು', keepSimple: 'ಈಗ ಹೆಸರು ಸೇರಿಸಿ. ಕೆಲಸದ ವಿವರವನ್ನು ನಂತರ ಸೇರಿಸಬಹುದು.', name: 'ಹೆಸರು', area: 'ಪ್ರದೇಶ', addCustomerButton: 'ಗ್ರಾಹಕರನ್ನು ಸೇರಿಸಿ',
     doubleCheck: 'ಒಮ್ಮೆ ಪರಿಶೀಲಿಸಿ', goAhead: 'ನಾನು ಮುಂದುವರಿಯಲೇ?', understood: 'ನಾನು ಅರ್ಥಮಾಡಿಕೊಂಡಿದ್ದು', customer: 'ಗ್ರಾಹಕರು', payment: 'ಸ್ವೀಕರಿಸಿದ ಪಾವತಿ', reviewUnderstanding: 'Boli ಅರ್ಥಮಾಡಿಕೊಂಡಿದ್ದು · ಪರಿಶೀಲಿಸಿ', understoodClaude: 'Claude ಅರ್ಥಮಾಡಿಕೊಂಡಿದೆ', yesGo: 'ಹೌದು, ಮುಂದುವರಿಯಿರಿ', working: 'ಕೆಲಸವಾಗುತ್ತಿದೆ…', change: 'ಬೇಡ, ಬದಲಾಯಿಸುತ್ತೇನೆ', cancel: 'ರದ್ದುಮಾಡಿ', close: 'ಮುಚ್ಚಿ', resetNotice: 'ವ್ಯವಹಾರದ ಡೇಟಾ ಮರುಸ್ಥಾಪಿಸಲಾಗಿದೆ.',
-    micReady: 'Wispr Flow ಸಿದ್ಧವಾಗಿದೆ. ಮಾತನಾಡಿ, ನಿಮ್ಮ ಮಾತು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.', readAloudUnsupported: 'ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಓದಿ ಕೇಳಿಸುವ ಸೌಲಭ್ಯವಿಲ್ಲ.', errorTryAgain: 'ಏನೋ ತಪ್ಪಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.', noPhoneDue: 'ಯಾವುದೇ ಪಾವತಿ ಬಾಕಿ ಇಲ್ಲ.', greeting: 'ನಮಸ್ಕಾರ', sidebarTipHeading: 'ನೆನಪಿಡಬೇಕಾದ ಒಂದು ಕೆಲಸ ಕಡಿಮೆ', sidebarTipBody: 'ಗ್ರಾಹಕ, ಕೆಲಸ ಅಥವಾ ಪಾವತಿಯನ್ನು Boliಗೆ ತಿಳಿಸಿ.', sidebarTipAction: 'ಹೇಳಿ', ownerRole: 'ವ್ಯವಹಾರದ ಮಾಲೀಕರು', resetShort: 'ಡೇಟಾ ಮರುಹೊಂದಿಸಿ',
+    micReady: 'Wispr Flow ಸಿದ್ಧವಾಗಿದೆ. ಮಾತನಾಡಿ, ನಿಮ್ಮ ಮಾತು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.', readAloudUnsupported: 'ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಓದಿ ಕೇಳಿಸುವ ಸೌಲಭ್ಯವಿಲ್ಲ.', errorTryAgain: 'ಏನೋ ತಪ್ಪಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.', noPhoneDue: 'ಯಾವುದೇ ಪಾವತಿ ಬಾಕಿ ಇಲ್ಲ.', greeting: 'ನಮಸ್ಕಾರ', sidebarTipHeading: 'ನೆನಪಿಡಬೇಕಾದ ಒಂದು ಕೆಲಸ ಕಡಿಮೆ', sidebarTipBody: 'ಗ್ರಾಹಕ, ಕೆಲಸ ಅಥವಾ ಪಾವತಿಯನ್ನು Boliಗೆ ತಿಳಿಸಿ.', sidebarTipAction: 'ಹೇಳಿ', ownerRole: 'ವ್ಯವಹಾರದ ಮಾಲೀಕರು', resetShort: 'ಡೇಟಾ ಮರುಹೊಂದಿಸಿ', loadDemoData: 'ಮಾದರಿ ಡೇಟಾ ಸೇರಿಸಿ', demoDataDescription: 'ಮಾದರಿ ಗ್ರಾಹಕರು, ಕೆಲಸಗಳು, ಪಾವತಿಗಳು ಮತ್ತು ಫಾಲೋ-ಅಪ್‌ಗಳೊಂದಿಗೆ ಅಪ್ಲಿಕೇಶನ್ ನೋಡಿ.', demoDataLoaded: 'ಈ ವ್ಯವಹಾರಕ್ಕೆ ಮಾದರಿ ದಾಖಲೆಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ.',
     ownerLoginTitle: 'ನಿಮ್ಮ ವ್ಯವಹಾರಕ್ಕೆ ಸೈನ್ ಇನ್ ಮಾಡಿ', accessCode: 'ಇಮೇಲ್ ವಿಳಾಸ', accessCodePlaceholder: 'you@yourbusiness.com', continueToBusiness: 'ಸೈನ್ ಇನ್', invalidAccessCode: 'ಇಮೇಲ್ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ತಪ್ಪಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.', publicEnquiryLink: 'ಗ್ರಾಹಕರಾಗಿ ಸೇವೆ ಬುಕ್ ಮಾಡಿ', signOut: 'ಸೈನ್ ಔಟ್', locationLandmark: 'ಸೇವೆಯ ವಿಳಾಸ ಅಥವಾ ಹತ್ತಿರದ ಗುರುತಿನ ಸ್ಥಳ', locationPlaceholder: 'ರಸ್ತೆ, ಪ್ರದೇಶ ಮತ್ತು ಹತ್ತಿರದ ಗುರುತಿನ ಸ್ಥಳ', openMap: 'Google Maps ನಲ್ಲಿ ತೆರೆಯಿರಿ', copyLocation: 'ವಿಳಾಸ ನಕಲಿಸಿ',
   },
 } as const
@@ -348,6 +348,16 @@ export default function App() {
     catch (error) { setNotice(error instanceof Error ? error.message : t('errorTryAgain')) }
   }
 
+  const loadBusinessDemo = async () => {
+    setBusy(true)
+    try {
+      const result = await request<{ message: string; snapshot: Snapshot }>('/demo/load', { method: 'POST' })
+      setData(result.snapshot)
+      setNotice(language === 'en' ? result.message : t('demoDataLoaded'))
+    } catch (error) { setNotice(error instanceof Error ? error.message : t('errorTryAgain')) }
+    finally { setBusy(false) }
+  }
+
   const submitCustomer = async (event: React.FormEvent) => {
     event.preventDefault()
     try {
@@ -382,7 +392,7 @@ export default function App() {
         <NavButton icon={<ShoppingBag/>} label={t('servicePage')} active={tab === 'discover'} onClick={() => setTab('discover')}/>
       </nav>
       <div className="sidebar-tip"><Sparkles size={18}/><strong>{t('sidebarTipHeading')}</strong><p>{t('sidebarTipBody')}</p><button onClick={() => { setTab('home'); inputRef.current?.focus() }}>{t('sidebarTipAction')} <ChevronRight size={15}/></button></div>
-      <button className="side-settings" onClick={resetBusinessData}><RotateCcw size={17}/> {t('resetBusinessData')}</button>
+      {!authRequired && <button className="side-settings" onClick={resetBusinessData}><RotateCcw size={17}/> {t('resetBusinessData')}</button>}
       {authRequired && <button className="side-settings" onClick={logoutOwner}><X size={17}/> {t('signOut')}</button>}
       <div className="side-profile"><div className="owner-avatar">A</div><div><strong>{data?.business.owner}</strong><span>{t('ownerRole')}</span></div><Settings size={17}/></div>
     </aside>
@@ -394,7 +404,9 @@ export default function App() {
       </header>
 
       {tab === 'home' && <section className="page home-page">
-        <div className="welcome-row"><div><p className="eyebrow">{todayLabel}</p><h1>{t('greeting')}, {data?.business.owner}<span className="wave">✦</span></h1><p className="subheading">{language === 'en' ? 'Here’s what’s happening at your shop today.' : language === 'hi' ? 'आज आपकी दुकान में क्या हो रहा है।' : language === 'bn' ? 'আজ আপনার দোকানে কী হচ্ছে, এক নজরে দেখুন।' : 'ಇಂದು ನಿಮ್ಮ ಅಂಗಡಿಯಲ್ಲಿ ಏನು ನಡೆಯುತ್ತಿದೆ ಎಂದು ನೋಡಿ.'}</p></div><button className="outline-action" onClick={resetBusinessData}><RotateCcw size={15}/> {t('resetShort')}</button></div>
+        <div className="welcome-row"><div><p className="eyebrow">{todayLabel}</p><h1>{t('greeting')}, {data?.business.owner}<span className="wave">✦</span></h1><p className="subheading">{language === 'en' ? 'Here’s what’s happening at your shop today.' : language === 'hi' ? 'आज आपकी दुकान में क्या हो रहा है।' : language === 'bn' ? 'আজ আপনার দোকানে কী হচ্ছে, এক নজরে দেখুন।' : 'ಇಂದು ನಿಮ್ಮ ಅಂಗಡಿಯಲ್ಲಿ ಏನು ನಡೆಯುತ್ತಿದೆ ಎಂದು ನೋಡಿ.'}</p></div>{!authRequired && <button className="outline-action" onClick={resetBusinessData}><RotateCcw size={15}/> {t('resetShort')}</button>}</div>
+
+        {authRequired && data && data.customers.length === 0 && data.jobs.length === 0 && <section className="demo-seed-card"><div className="demo-seed-copy"><span className="demo-seed-icon"><Sparkles size={18}/></span><div><strong>{t('loadDemoData')}</strong><p>{t('demoDataDescription')}</p></div></div><button className="primary-small" disabled={busy} onClick={() => void loadBusinessDemo()}>{busy ? t('working') : t('loadDemoData')} <ArrowUpRight size={15}/></button></section>}
 
         <div className="top-grid">
           <section className="voice-hero">

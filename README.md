@@ -62,6 +62,7 @@ Do not put secret values in `VITE_*` frontend variables or commit `.env`.
 - `POST /api/jobs/{id}/payment` — record a received payment against that job's outstanding balance.
 - `POST /api/followups` and `POST /api/followups/{id}/done` — add and complete in-app reminders.
 - `POST /api/demo/reset` — reset demo seed data.
+- `POST /api/demo/load` — add fictional sample records to an empty signed-in business workspace.
 
 The public deployment recipe uses Supabase Auth for email/password sign-in, self-service account creation, and password recovery. No shared setup code is required. Each owner record is scoped to the verified Supabase user ID; new owner workspaces start empty. Existing sample records and public enquiries remain in the original demo business workspace. Supabase email confirmation and recovery depend on its email provider; configure the Supabase Site URL and redirect allowlist for the deployed app, and configure custom SMTP for reliable delivery. Public customers can submit service enquiries without an account and receive a receipt. Customer registration, customer sign-in, and self-service booking history are not implemented. By default, intent parsing uses local demo rules and audio is never sent by Boli. Claude intent processing runs only if `ANTHROPIC_API_KEY` is configured.
 

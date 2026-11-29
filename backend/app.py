@@ -230,6 +230,37 @@ def create_enquiry(enquiry: Enquiry) -> dict[str, Any]:
     return {"message": "Your service request has been sent. The business will follow up with you.", "job_id": job_id}
 
 
+@app.post("/api/demo/load")
+def load_account_demo(owner: dict[str, str] = Depends(require_owner)) -> dict[str, Any]:
+    """Add clearly fictional sample records to an empty owner workspace."""
+    business_id = owner["id"]
+    with Session.begin() as db:
+        has_data = any((
+            db.scalar(select(Customer.id).where(Customer.business_id == business_id).limit(1)),
+            db.scalar(select(Job.id).where(Job.business_id == business_id).limit(1)),
+            db.scalar(select(Followup.id).where(Followup.business_id == business_id).limit(1)),
+        ))
+        if has_data:
+            raise HTTPException(409, "Sample data can only be loaded into an empty business workspace.")
+        meera = Customer(business_id=business_id, name="Meera Iyer", phone="+91 90000 10011", area="Indiranagar")
+        arjun = Customer(business_id=business_id, name="Arjun Patel", phone="+91 90000 10022", area="Koramangala")
+        kavya = Customer(business_id=business_id, name="Kavya Rao", phone="+91 90000 10033", area="HSR Layout")
+        rohan = Customer(business_id=business_id, name="Rohan Das", phone="+91 90000 10044", area="Jayanagar")
+        db.add_all([meera, arjun, kavya, rohan])
+        db.flush()
+        db.add_all([
+            Job(business_id=business_id, customer=meera, service="Screen repair", description="Phone screen replacement; customer asked for a same-day visit", location="12th Main, Indiranagar, near Metro station", status="In progress", appointment=india_today(), amount=Decimal("4200"), paid=Decimal("2000")),
+            Job(business_id=business_id, customer=arjun, service="Battery replacement", description="Replace battery and run a device health check", location="Koramangala 5th Block, near Jyoti Nivas College", status="Confirmed", appointment=india_today() + timedelta(days=1), amount=Decimal("2400"), paid=Decimal("0")),
+            Job(business_id=business_id, customer=kavya, service="Laptop check-up", description="Slow laptop cleaned and tuned", location="HSR Layout, Sector 2", status="Completed", appointment=india_today() - timedelta(days=1), amount=Decimal("1800"), paid=Decimal("1800")),
+            Job(business_id=business_id, customer=rohan, service="Phone repair", description="Customer requested a repair visit; confirm preferred time", location="Jayanagar 4th Block, opposite Cool Joint", status="Booking requested", appointment=india_today() + timedelta(days=2), amount=Decimal("3200"), paid=Decimal("0")),
+        ])
+        db.add_all([
+            Followup(business_id=business_id, customer="Meera Iyer", message="Confirm the screen replacement is working well", due=india_today()),
+            Followup(business_id=business_id, customer="Arjun Patel", message="Collect the remaining battery replacement payment", due=india_today() + timedelta(days=1)),
+        ])
+    return {"message": "Sample business records added. You can remove or edit them like your own records.", "snapshot": snapshot(owner)}
+
+
 @app.post("/api/customers")
 def create_customer(customer_input: CustomerInput, owner: dict[str, str] = Depends(require_owner)) -> dict[str, Any]:
     business_id = owner["id"]
